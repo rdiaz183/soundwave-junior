@@ -1,0 +1,24 @@
+{
+  "packageId": "com.soundwaveos.junior",
+  "host": "soundwave.local",
+  "name": "Soundwave Junior",
+  "launcherName": "Soundwave",
+  "display": "standalone",
+  "themeColor": "#000000",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "backgroundColor": "#000000",
+  "enableNotifications": true,
+  "startUrl": "/mobile",
+  "iconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
+  "maskableIconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
+  "appVersionName": "1.1.0",
+  "appVersionCode": 1,
+  "fallbackType": "customtabs",
+  "orientation": "default",
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "soundwave-junior"
+  }
+}

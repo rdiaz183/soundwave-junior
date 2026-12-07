@@ -1,25 +1,21 @@
-# Soundwave Junior (Cross-Device Mobile, Tablet, TV & SMS Companion)
+# Soundwave Junior — 1-Click Phone, Tablet & TV Install
 
-Lightweight, auto-updating companion app that connects **any phone (Pixel 9, Android, iPhone), tablet, or Smart TV** directly to your home PC running **Soundwave OS** (`https://github.com/rdiaz183/sound-waver`).
+## 1-Click Install on Your Phone (Pixel 9 / Android / iPhone / Tablet / Smart TV)
 
-It is the **exact same Soundwave AI** running on your home PC—whenever your home PC is powered on, every connected phone talks to it by **Voice, Text, PWA App, or 2-Way SMS Text Message**, and automatically pulls updates straight from Soundwave OS without reinstalling.
+### **[CLICK HERE ON YOUR PHONE TO INSTALL SOUNDWAVE JUNIOR](https://rdiaz183.github.io/soundwave-junior/)**
 
-## Connect Any Phone in 10 Seconds
+1. Open **`https://rdiaz183.github.io/soundwave-junior/`** in Chrome (Pixel 9 / Android) or Safari (iPhone).
+2. Tap the glowing **INSTALL APP** button (or browser menu -> *Add to Home Screen*).
+3. Tap **HOST** inside the app to confirm your home PC Soundwave OS URL (Home Wi-Fi `http://192.168.0.252:4700`, Tailscale IP, or Cloudflare HTTPS Tunnel).
+4. If Google Sign-In protection is enabled, sign in with your Google account and tap **Approve** in your desktop **Soundwave OS → `ACCESS`** tab!
 
-### Option 1 — Home Wi-Fi (Instant Zero-Setup)
-1. Make sure Soundwave OS is running on your home PC (bound to `0.0.0.0:4700`).
-2. Open Chrome (Pixel 9 / Android) or Safari (iPhone / iPad) and go to:
-   `http://<YOUR_PC_LAN_IP>:4700/mobile` (or scan the QR code inside Soundwave OS Settings).
-3. Tap **INSTALL APP** (or *Add to Home Screen*) to install the standalone **Soundwave Junior** icon with the Decepticon logo.
+---
 
-### Option 2 — Outside the House on 5G / Cellular (Multiple Family Phones)
-- **Private Family VPN (Recommended, Free)**: Install [Tailscale](https://tailscale.com) on your home PC and each phone, then open `http://<PC_TAILSCALE_IP>:4700/mobile`.
-- **Instant HTTPS Quick Tunnel**: Run `POST http://127.0.0.1:4700/api/mobile/remote` (with `cloudflared` installed) to get an instant `https://*.trycloudflare.com/mobile?token=...` link + QR code.
+### Alternative Connection Modes
+- **Direct Home Wi-Fi (Instant)**: Open `http://192.168.0.252:4700/mobile` on any device on your home Wi-Fi and tap **INSTALL APP**.
+- **Outside the House (5G / Cellular)**: Install free [Tailscale](https://tailscale.com) on your PC and phone, OR call `POST /api/mobile/remote` for an instant HTTPS Cloudflare Quick Tunnel.
+- **2-Way SMS Text Message**: Point Twilio, Android MacroDroid/Tasker, or Apple Shortcuts to `POST /api/sms/webhook` (`{"from": "+1...", "body": "..."}`).
+- **Google Play Store `.aab` / Pixel 9 `.apk` Builder**: Run `.\build_android_playstore.ps1` (see [PLAY_STORE_GUIDE.md](./PLAY_STORE_GUIDE.md)).
 
-### Option 3 — 2-Way SMS Text Message Bridge
-Send any SMS text straight to your home PC Soundwave AI via:
-- `POST /api/sms/webhook` with JSON `{"from": "+1XXXXXXXXXX", "body": "<your command>"}`
-- Works with **Twilio**, **Android Tasker / MacroDroid** (on Pixel 9), or **Apple Shortcuts** SMS automation—Soundwave executes the directive on your home PC and returns the reply to text right back.
-
-## Auto-Update Architecture
-Every time Soundwave Junior opens, it checks `GET /mobile/version.json` on your home PC Soundwave OS host and automatically refreshes its cached shell & service worker whenever Soundwave upgrades itself.
+### Auto-Updates
+Soundwave Junior automatically checks `GET /mobile/version.json` on your home PC Soundwave OS server and refreshes itself over the air whenever Soundwave updates.
