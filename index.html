@@ -314,12 +314,24 @@
 
   <div id="voiceModal" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">DEVICE VOICE (BUILT-IN TTS)</h3>
-      <p style="font-size:13px;color:var(--muted);">Automatically uses the built-in voice synthesizer on any phone, tablet, or TV (Android, iPhone, iPad, Samsung, etc.). Desktop Soundwave OS stays locked to your G1 Soundwave voice.</p>
-      <select id="voiceSelect" style="width:100%;min-height:46px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;"></select>
+      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">MOBILE VOICE (STUDIO HD &amp; DEVICE)</h3>
+      <p style="font-size:13px;color:var(--muted);">Choose a studio Gemini-style HD Neural voice or your phone/tablet's built-in HD voice. Desktop Soundwave OS stays permanently locked to G1 Soundwave.</p>
+      <select id="voiceEngineSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
+        <option value="studio">Studio HD Neural (Gemini / Pixel Quality — Recommended)</option>
+        <option value="device">Device Built-In HD Synthesizer (Zero-Latency Local)</option>
+      </select>
+      <select id="studioVoiceSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
+        <option value="andrew">Andrew — Warm Natural Male (Gemini-Style HD)</option>
+        <option value="brian">Brian — Crisp Natural Male (Pixel Assistant HD)</option>
+        <option value="ava">Ava — Warm Expressive Female (Pixel Assistant HD)</option>
+        <option value="emma">Emma — Bright Conversational Female (HD)</option>
+        <option value="christopher">Christopher — Deep Calm Baritone (HD)</option>
+        <option value="aria">Aria — Studio Expressive Female (HD)</option>
+      </select>
+      <select id="voiceSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;"></select>
       <div style="display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);">
-        <label style="flex:1;">Pitch <span id="pitchVal">0.94</span><input id="pitchRange" type="range" min="0.5" max="1.5" step="0.02" value="0.94" style="width:100%;min-height:28px;padding:0;" /></label>
-        <label style="flex:1;">Speed <span id="rateVal">1.00</span><input id="rateRange" type="range" min="0.7" max="1.4" step="0.02" value="1.00" style="width:100%;min-height:28px;padding:0;" /></label>
+        <label style="flex:1;">Pitch <span id="pitchVal">1.00</span><input id="pitchRange" type="range" min="0.8" max="1.2" step="0.02" value="1.00" style="width:100%;min-height:28px;padding:0;" /></label>
+        <label style="flex:1;">Speed <span id="rateVal">1.00</span><input id="rateRange" type="range" min="0.8" max="1.3" step="0.02" value="1.00" style="width:100%;min-height:28px;padding:0;" /></label>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
         <button class="hdr-btn" style="min-height:44px;padding:0 14px;" onclick="testSelectedPhoneVoice()">Test Voice</button>
@@ -873,18 +885,35 @@
       feed.scrollTop = feed.scrollHeight;
     }
 
-    // 3. Universal Device-Native Voice Engine (Uses each phone/tablet/TV's own built-in TTS synthesizer: Android, iOS/iPadOS, Samsung, etc.)
+    // 3. Dual-Engine HD Mobile Voice System:
+    //    (A) Studio HD Neural (Gemini/Pixel-quality natural voices via /api/mobile/tts/neural + unlocked WebAudio AudioContext + prefetching)
+    //    (B) Universal Device Built-In HD Synthesizer (ranks Pixel -network & Apple Siri/Enhanced voices first with pitch=1.00)
+    //    Desktop Soundwave OS stays 100% locked to the 1984 G1 Soundwave vocoder!
     const liveCaption = document.getElementById('liveCaption');
     const isAppleTouchDevice = /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     let iosSpeechUnlocked = false;
     let liveTalkOn = false;
     let livePhase = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
     let speakGen = 0;
     let turnGen = 0;
     let activeChatCtrl = null;
+    let activeTtsCtrls = new Set();
+    let audioCtx = null;
+    let voiceAnalyser = null;
+    let activeBufferSource = null;
+    let activeBlobUrl = '';
+    let voiceAudio = new Audio();
+    voiceAudio.playsInline = true;
+    voiceAudio.preload = 'auto';
+    let audioUnlocked = false;
+    let energyRaf = 0;
     let cachedVoices = [];
+    let voiceEngine = localStorage.getItem('sw_voice_engine') || 'studio'; // 'studio' | 'device'
+    let studioVoiceId = localStorage.getItem('sw_studio_voice') || 'andrew';
     let selectedVoiceName = localStorage.getItem('sw_phone_voice') || '';
-    let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch') || '0.94') || 0.94;
+    // Default pitch MUST be 1.00 — shifting pitch degrades Google Pixel neural voices into grainy robotic audio!
+    let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch_v2') || '1.00') || 1.00;
     let voiceRate = parseFloat(localStorage.getItem('sw_phone_rate') || '1.00') || 1.00;
     let speakPulseTimer = 0;
 
@@ -897,6 +926,42 @@
         liveCaption.textContent = '';
         liveCaption.style.display = 'none';
       }
+    }
+
+    function ensureAudioContext() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) {
+          audioCtx = new AC();
+          voiceAnalyser = audioCtx.createAnalyser();
+          voiceAnalyser.fftSize = 256;
+          voiceAnalyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch { return null; }
+    }
+
+    function startEnergyMeter() {
+      if (energyRaf || !voiceAnalyser) return;
+      const buf = new Uint8Array(voiceAnalyser.fftSize);
+      const tick = () => {
+        if (!voiceAnalyser || livePhase !== 'speaking') {
+          window.__swAudioEnergy = 0;
+          energyRaf = 0;
+          return;
+        }
+        voiceAnalyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        window.__swAudioEnergy = Math.min(1, Math.sqrt(sum / buf.length) * 4.5);
+        energyRaf = requestAnimationFrame(tick);
+      };
+      energyRaf = requestAnimationFrame(tick);
     }
 
     function refreshPhoneVoices() {
@@ -914,6 +979,24 @@
       window.speechSynthesis.onvoiceschanged = refreshPhoneVoices;
     }
 
+    function scoreDeviceVoice(v) {
+      const name = (v.name || '').toLowerCase();
+      const lang = (v.lang || '').toLowerCase();
+      const userLang = (navigator.language || 'en-US').toLowerCase();
+      let s = 0;
+      if (lang === userLang) s += 40;
+      else if (lang.startsWith('en-us') || lang.startsWith('en_us')) s += 35;
+      else if (lang.startsWith('en')) s += 20;
+      // Google Pixel HD Neural network voices (huge jump over robotic offline -local voices!)
+      if (/(tpf|tpd|iol|iom|iob|tpc).*network|google us english|natural|neural|wavenet|studio/i.test(name)) s += 60;
+      else if (/network/i.test(name) && /en[-_]us/i.test(lang)) s += 45;
+      else if (/siri|enhanced|premium|samantha|daniel|ava|nicky|aaron/i.test(name)) s += 55;
+      else if (/google|samsung/i.test(name)) s += 22;
+      if (/-local\b|compact|espeak|pico/i.test(name)) s -= 25;
+      if (v.default) s += 5;
+      return s;
+    }
+
     function pickBestPhoneVoice() {
       const voices = refreshPhoneVoices();
       if (!voices.length) return null;
@@ -921,35 +1004,36 @@
         const exact = voices.find(v => v.name === selectedVoiceName);
         if (exact) return exact;
       }
-      const userLang = (navigator.language || 'en-US').toLowerCase();
-      const langBase = userLang.split('-')[0];
-      // Universal ranking across ANY phone, tablet, or TV:
-      // 1. High-quality platform-native English voices (Google/Samsung on Android, Siri/Enhanced/Samantha/Daniel on iOS/iPadOS, Natural on Edge/Windows)
-      // 2. Device's own default local voice matching its OS language
-      // 3. Any localService voice -> any matching language voice -> first available device voice
-      return voices.find(v => v.lang.toLowerCase() === userLang && /enhanced|premium|natural|siri|google|samsung/i.test(v.name))
-        || voices.find(v => /^en[-_]US$/i.test(v.lang) && /enhanced|premium|natural|siri|google|samsung|samantha|daniel|alex/i.test(v.name))
-        || voices.find(v => v.default && v.lang.toLowerCase().startsWith(langBase))
-        || voices.find(v => v.localService && v.lang.toLowerCase().startsWith(langBase))
-        || voices.find(v => v.lang.toLowerCase().startsWith(langBase))
-        || voices.find(v => v.default)
-        || voices[0];
+      return [...voices].sort((a, b) => scoreDeviceVoice(b) - scoreDeviceVoice(a))[0] || voices[0];
+    }
+
+    function syncVoiceModalVisibility() {
+      const eng = document.getElementById('voiceEngineSelect').value;
+      document.getElementById('studioVoiceSelect').style.display = (eng === 'studio') ? 'block' : 'none';
+      document.getElementById('voiceSelect').style.display = (eng === 'device') ? 'block' : 'none';
     }
 
     function openVoiceModal() {
+      const engSel = document.getElementById('voiceEngineSelect');
+      const stuSel = document.getElementById('studioVoiceSelect');
       const sel = document.getElementById('voiceSelect');
-      const voices = refreshPhoneVoices();
+      engSel.value = voiceEngine;
+      stuSel.value = studioVoiceId;
+      engSel.onchange = syncVoiceModalVisibility;
+
+      const voices = [...refreshPhoneVoices()].sort((a, b) => scoreDeviceVoice(b) - scoreDeviceVoice(a));
       sel.innerHTML = '';
       const defOpt = document.createElement('option');
       defOpt.value = '';
-      defOpt.textContent = 'Auto (This Device\'s Built-In Voice)';
+      defOpt.textContent = 'Auto (Best HD Voice on This Device)';
       sel.appendChild(defOpt);
       const enVoices = voices.filter(v => /^en/i.test(v.lang));
       const list = enVoices.length ? enVoices : voices;
       for (const v of list) {
         const opt = document.createElement('option');
         opt.value = v.name;
-        opt.textContent = `${v.name} (${v.lang})`;
+        const badge = scoreDeviceVoice(v) >= 80 ? ' [HD]' : '';
+        opt.textContent = `${v.name} (${v.lang})${badge}`;
         if (v.name === selectedVoiceName) opt.selected = true;
         sel.appendChild(opt);
       }
@@ -961,30 +1045,59 @@
       document.getElementById('rateVal').textContent = voiceRate.toFixed(2);
       pr.oninput = () => { document.getElementById('pitchVal').textContent = parseFloat(pr.value).toFixed(2); };
       rr.oninput = () => { document.getElementById('rateVal').textContent = parseFloat(rr.value).toFixed(2); };
+      syncVoiceModalVisibility();
       document.getElementById('voiceModal').style.display = 'flex';
     }
 
     function savePhoneVoicePrefs() {
+      unlockMobileAudio();
+      voiceEngine = document.getElementById('voiceEngineSelect').value || 'studio';
+      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'andrew';
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
-      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.94;
+      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
+      localStorage.setItem('sw_voice_engine', voiceEngine);
+      localStorage.setItem('sw_studio_voice', studioVoiceId);
       localStorage.setItem('sw_phone_voice', selectedVoiceName);
-      localStorage.setItem('sw_phone_pitch', String(voicePitch));
+      localStorage.setItem('sw_phone_pitch_v2', String(voicePitch));
       localStorage.setItem('sw_phone_rate', String(voiceRate));
       document.getElementById('voiceModal').style.display = 'none';
-      speakBrowser('Device voice saved and ready.');
+      speakBrowser('Mobile voice saved and ready.');
     }
 
     function testSelectedPhoneVoice() {
+      unlockMobileAudio();
+      voiceEngine = document.getElementById('voiceEngineSelect').value || 'studio';
+      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'andrew';
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
-      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.94;
+      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
-      speakBrowser('Soundwave online. Using this device built-in voice synthesizer.');
+      speakBrowser('Hey, Soundwave mobile is online and sounding crystal clear.');
     }
 
     function unlockMobileAudio() {
-      // Warm device-native TTS list synchronously inside user tap.
-      // On iPhone/iPad Safari, prime with a silent utterance once; on Android/others avoid dummy utterance so Android TTS never stalls!
+      // Unlock persistent WebAudio AudioContext + HTMLAudio + Device TTS synchronously inside user tap!
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        try {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch {}
+      }
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        try {
+          voiceAudio.muted = true;
+          voiceAudio.src = SILENT_WAV_URI;
+          const p = voiceAudio.play();
+          if (p && p.then) {
+            p.then(() => { voiceAudio.pause(); voiceAudio.currentTime = 0; voiceAudio.muted = false; }).catch(() => { voiceAudio.muted = false; });
+          } else { voiceAudio.muted = false; }
+        } catch { voiceAudio.muted = false; }
+      }
       try {
         if ('speechSynthesis' in window) {
           refreshPhoneVoices();
@@ -1001,6 +1114,20 @@
 
     function stopAllVoicePlayback() {
       speakGen++;
+      for (const c of activeTtsCtrls) { try { c.abort(); } catch {} }
+      activeTtsCtrls.clear();
+      if (activeBufferSource) {
+        try { activeBufferSource.onended = null; activeBufferSource.stop(0); } catch {}
+        try { activeBufferSource.disconnect(); } catch {}
+        activeBufferSource = null;
+      }
+      try {
+        voiceAudio.onended = null;
+        voiceAudio.onerror = null;
+        voiceAudio.pause();
+        voiceAudio.currentTime = 0;
+      } catch {}
+      if (activeBlobUrl) { try { URL.revokeObjectURL(activeBlobUrl); } catch {} activeBlobUrl = ''; }
       if (speakPulseTimer) { clearInterval(speakPulseTimer); speakPulseTimer = 0; }
       try {
         if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
@@ -1014,7 +1141,119 @@
 
     function isCurrentlySpeaking() {
       return livePhase === 'speaking'
+        || Boolean(activeBufferSource)
+        || (!voiceAudio.paused && !voiceAudio.ended && voiceAudio.currentTime > 0)
         || Boolean(window.speechSynthesis && window.speechSynthesis.speaking);
+    }
+
+    async function fetchStudioNeuralAudio(text, myGen) {
+      if (myGen !== speakGen) return null;
+      const ctrl = new AbortController();
+      activeTtsCtrls.add(ctrl);
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const r = await fetch(api('/api/mobile/tts/neural'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          body: JSON.stringify({ text, voice: studioVoiceId, rate: voiceRate }),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        activeTtsCtrls.delete(ctrl);
+        if (myGen !== speakGen || !r.ok) return null;
+        const ct = r.headers.get('content-type') || 'audio/mpeg';
+        const ab = await r.arrayBuffer();
+        if (!ab || ab.byteLength < 200) return null;
+        return { ab, ct };
+      } catch {
+        clearTimeout(timer);
+        activeTtsCtrls.delete(ctrl);
+        return null;
+      }
+    }
+
+    async function playAudioBufferOrBlob(audioObj, myGen) {
+      if (!audioObj || myGen !== speakGen) return false;
+      const { ab, ct } = audioObj;
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        try {
+          if (ctx.state === 'suspended') await ctx.resume();
+          const decoded = await ctx.decodeAudioData(ab.slice(0));
+          if (myGen !== speakGen) return true;
+          await new Promise((resolve) => {
+            let settled = false;
+            let safety = 0;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(safety);
+              if (activeBufferSource === src) activeBufferSource = null;
+              window.__swAudioEnergy = 0;
+              resolve();
+            };
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            src.connect(voiceAnalyser || ctx.destination);
+            activeBufferSource = src;
+            src.onended = finish;
+            startEnergyMeter();
+            safety = setTimeout(finish, Math.max(2000, Math.ceil(decoded.duration * 1000) + 2000));
+            src.start(0);
+          });
+          return true;
+        } catch {}
+      }
+      if (myGen !== speakGen) return true;
+      return await new Promise((resolve) => {
+        let settled = false;
+        let safety = 0;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(safety);
+          voiceAudio.onended = null;
+          voiceAudio.onerror = null;
+          if (activeBlobUrl) { try { URL.revokeObjectURL(activeBlobUrl); } catch {} activeBlobUrl = ''; }
+          resolve(ok);
+        };
+        try {
+          const blob = new Blob([ab], { type: ct });
+          activeBlobUrl = URL.createObjectURL(blob);
+          voiceAudio.muted = false;
+          voiceAudio.src = activeBlobUrl;
+          voiceAudio.onended = () => finish(true);
+          voiceAudio.onerror = () => finish(false);
+          safety = setTimeout(() => finish(true), 25000);
+          const p = voiceAudio.play();
+          if (p && p.catch) p.catch(() => finish(false));
+        } catch { finish(false); }
+      });
+    }
+
+    async function speakChunkBest(chunk, myGen, prefetchedPromise) {
+      if (myGen !== speakGen) return;
+      if (voiceEngine === 'studio') {
+        const audioObj = prefetchedPromise ? await prefetchedPromise : await fetchStudioNeuralAudio(chunk, myGen);
+        if (myGen !== speakGen) return;
+        if (audioObj) {
+          const ok = await playAudioBufferOrBlob(audioObj, myGen);
+          if (ok || myGen !== speakGen) return;
+        }
+      }
+      // Seamless Device Built-In HD Voice (instant local fallback or when Device mode is selected)
+      if (!speakPulseTimer) {
+        speakPulseTimer = setInterval(() => {
+          if (myGen !== speakGen || livePhase !== 'speaking') {
+            clearInterval(speakPulseTimer);
+            speakPulseTimer = 0;
+            window.__swAudioEnergy = 0;
+            return;
+          }
+          window.__swAudioEnergy = 0.28 + Math.random() * 0.45;
+        }, 95);
+      }
+      await speakOneChunkPhone(chunk, myGen);
     }
 
     function splitForPhoneTts(text) {
@@ -1080,31 +1319,20 @@
     async function speakBrowser(text) {
       const chunks = splitForPhoneTts(text);
       if (!chunks.length) return;
-      const wasSpeaking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
       stopAllVoicePlayback();
       const myGen = speakGen;
       livePhase = 'speaking';
       orbBtn.classList.add('speaking');
       stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
 
-      // Snappy Android Chrome audio-focus release gap (55ms) so speech starts immediately!
-      await new Promise(r => setTimeout(r, wasSpeaking ? 65 : 55));
-      if (myGen !== speakGen) return;
-
-      // Animate holographic core smoothly while device voice speaks
-      speakPulseTimer = setInterval(() => {
-        if (myGen !== speakGen || livePhase !== 'speaking') {
-          clearInterval(speakPulseTimer);
-          speakPulseTimer = 0;
-          window.__swAudioEnergy = 0;
-          return;
-        }
-        window.__swAudioEnergy = 0.28 + Math.random() * 0.45;
-      }, 95);
-
-      for (const ch of chunks) {
+      // Prefetch chunk 0 immediately and prefetch chunk i+1 in parallel while chunk i plays (zero gap!)
+      let nextPrefetch = (voiceEngine === 'studio') ? fetchStudioNeuralAudio(chunks[0], myGen) : null;
+      if (voiceEngine !== 'studio') await new Promise(r => setTimeout(r, 55));
+      for (let i = 0; i < chunks.length; i++) {
         if (myGen !== speakGen) break;
-        await speakOneChunkPhone(ch, myGen);
+        const curPre = nextPrefetch;
+        nextPrefetch = (voiceEngine === 'studio' && i + 1 < chunks.length) ? fetchStudioNeuralAudio(chunks[i + 1], myGen) : null;
+        await speakChunkBest(chunks[i], myGen, curPre);
       }
 
       if (speakPulseTimer) { clearInterval(speakPulseTimer); speakPulseTimer = 0; }
@@ -1112,7 +1340,7 @@
       orbBtn.classList.remove('speaking');
     }
 
-    // Progressive Sentence Speech Queue (speaks Sentence 1 the instant PC streams it, while Sentence 2 is still generating!)
+    // Progressive Sentence Speech Queue with Parallel Audio Prefetching (Gemini-Live Zero-Gap Streaming!)
     function createStreamSpeaker() {
       stopAllVoicePlayback();
       const myGen = speakGen;
@@ -1127,31 +1355,16 @@
       async function pump() {
         if (running) return;
         running = true;
-        await new Promise(r => setTimeout(r, 45));
+        if (voiceEngine !== 'studio') await new Promise(r => setTimeout(r, 45));
         while (myGen === speakGen) {
           if (queue.length > 0) {
-            const nextTxt = queue.shift();
-            const chunks = splitForPhoneTts(nextTxt);
-            for (const ch of chunks) {
-              if (myGen !== speakGen) break;
-              livePhase = 'speaking';
-              orbBtn.classList.remove('thinking');
-              orbBtn.classList.add('speaking');
-              stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
-              if (!speakPulseTimer) {
-                speakPulseTimer = setInterval(() => {
-                  if (myGen !== speakGen || livePhase !== 'speaking') {
-                    clearInterval(speakPulseTimer);
-                    speakPulseTimer = 0;
-                    window.__swAudioEnergy = 0;
-                    return;
-                  }
-                  window.__swAudioEnergy = 0.28 + Math.random() * 0.45;
-                }, 95);
-              }
-              spokeCount++;
-              await speakOneChunkPhone(ch, myGen);
-            }
+            const item = queue.shift();
+            livePhase = 'speaking';
+            orbBtn.classList.remove('thinking');
+            orbBtn.classList.add('speaking');
+            stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
+            spokeCount++;
+            await speakChunkBest(item.text, myGen, item.prefetch);
           } else if (streamClosed) {
             break;
           } else {
@@ -1166,16 +1379,25 @@
         if (finishResolve) finishResolve();
       }
 
+      function enqueueChunks(sentence) {
+        const chunks = splitForPhoneTts(sentence);
+        for (const ch of chunks) {
+          // Immediately start fetching studio neural audio in parallel the instant sentence arrives!
+          const pre = (voiceEngine === 'studio') ? fetchStudioNeuralAudio(ch, myGen) : null;
+          queue.push({ text: ch, prefetch: pre });
+        }
+      }
+
       return {
         push(sentence) {
           if (!sentence || myGen !== speakGen) return;
-          queue.push(sentence);
+          enqueueChunks(sentence);
           if (wakeResolve) wakeResolve();
           pump();
         },
         close(fallbackFullReply) {
-          if (spokeCount === 0 && fallbackFullReply && myGen === speakGen) {
-            queue.push(fallbackFullReply);
+          if (spokeCount === 0 && queue.length === 0 && fallbackFullReply && myGen === speakGen) {
+            enqueueChunks(fallbackFullReply);
           }
           streamClosed = true;
           if (wakeResolve) wakeResolve();
