@@ -379,7 +379,7 @@
     <header>
       <div class="brand">
         <img src="./decepticon-logo.png" alt="Soundwave" />
-        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.17</span></h1>
+        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.18</span></h1>
       </div>
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Gemini-Style Studio or Device Voice">ORION</button>
@@ -745,6 +745,22 @@
         dl.target = '_blank';
         dl.textContent = 'Save to Phone';
         mediaActions.appendChild(dl);
+      } else if (kind === 'audio' || /\.(mp3|wav|ogg|m4a|flac)$/i.test(fname)) {
+        const card = document.createElement('div');
+        card.style.cssText = 'width:100%;max-width:420px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;';
+        card.innerHTML = `<div style="font-size:34px;">🎵</div><div style="font-weight:700;font-size:15px;">${title}</div>`;
+        const au = document.createElement('audio');
+        au.src = resolvedUrl;
+        au.controls = true;
+        au.autoplay = true;
+        au.style.width = '100%';
+        card.appendChild(au);
+        mediaBody.appendChild(card);
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'media-btn primary';
+        shareBtn.textContent = 'Share / Save Audio';
+        shareBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
+        mediaActions.appendChild(shareBtn);
       } else if (kind === 'game' || kind === 'app' || /\.html?$/i.test(fname)) {
         const ifr = document.createElement('iframe');
         ifr.src = resolvedUrl;
@@ -930,6 +946,28 @@
       }).catch(() => {});
     }
 
+    let lastMirroredMediaKey = localStorage.getItem('sw_last_media_key') || '';
+    function showMediaOnceIfNew(mediaList) {
+      if (!Array.isArray(mediaList) || !mediaList.length) return;
+      const key = (mediaList[0].filename || mediaList[0].url || '') + '|' + (mediaList[0].bytes || '');
+      if (key && key === lastMirroredMediaKey) return;
+      lastMirroredMediaKey = key;
+      try { localStorage.setItem('sw_last_media_key', key); } catch {}
+      replyToast.style.display = 'none';
+      showMediaInCenter(mediaList);
+    }
+
+    async function pullLatestMediaIfAny() {
+      try {
+        const r = await fetch(api('/api/mobile/latest-media'), { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d && Array.isArray(d.media) && d.media.length) {
+          showMediaOnceIfNew(d.media);
+        }
+      } catch {}
+    }
+
     let mirrorWs = null;
     let mirrorWsTimer = 0;
     function connectDesktopMirrorWs() {
@@ -940,13 +978,13 @@
         const wsUrl = base.replace(/^http/i, 'ws').replace(/\/$/, '') + '/ws';
         const ws = new WebSocket(wsUrl);
         mirrorWs = ws;
+        ws.onopen = () => { pullLatestMediaIfAny(); };
         ws.onmessage = (ev) => {
           let msg = null;
           try { msg = JSON.parse(ev.data); } catch {}
           if (!msg) return;
           if (msg.type === 'media' && Array.isArray(msg.media) && msg.media.length) {
-            replyToast.style.display = 'none';
-            showMediaInCenter(msg.media);
+            showMediaOnceIfNew(msg.media);
           } else if (msg.type === 'ui_update' && msg.saved) {
             const ov = msg.saved;
             setOrbThemeColors(ov.coreColor || ov.orb_color || '', ov.accent || ov.accent_color || '');
@@ -989,6 +1027,7 @@
           const ext = (name.split('.').pop() || '').toLowerCase();
           const kind = ['png','jpg','jpeg','webp','gif'].includes(ext) ? 'image'
             : ['mp4','webm','mov'].includes(ext) ? 'video'
+            : ['mp3','wav','ogg','m4a','flac'].includes(ext) ? 'audio'
             : ['html','htm'].includes(ext) ? 'game'
             : ['glb','gltf'].includes(ext) ? '3d' : 'file';
           const url = '/api/generated/file?path=' + encodeURIComponent(it.path || name);
@@ -1646,11 +1685,16 @@
 
       let connectTimer = 0;
       try {
-        // Auto-recover dead host/tunnel before sending so phone NEVER hangs for 5 minutes!
+        // Auto-recover dead host/tunnel before sending
         await autoDiscoverWorkingHost();
         activeChatCtrl = new AbortController();
-        connectTimer = setTimeout(() => { try { activeChatCtrl.abort(); } catch {} }, 20000);
-        // Use direct real-time SSE stream from exact PC Soundwave brain (~250ms first word, ~450ms first speech!)
+        const isHeavyGen = /\b(video|picture|image|photo|coloring|draw|3d|blender|game|app|render|animation|movie|clip)\b/i.test(clean);
+        if (isHeavyGen) {
+          stateLbl.textContent = 'RENDERING ON HOME PC GPU...';
+        }
+        // Fail fast (12s) ONLY if the Home PC fails to even accept the connection; once HTTP headers arrive,
+        // connectTimer clears immediately so GPU video/image/3D renders (30-120s) NEVER get cut off!
+        connectTimer = setTimeout(() => { try { activeChatCtrl.abort(); } catch {} }, 12000);
         const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
@@ -1693,7 +1737,10 @@
               let ev = null;
               try { ev = JSON.parse(dataLine.slice(5).trim()); } catch {}
               if (!ev) continue;
-              if (ev.type === 'delta' && ev.text) {
+              if (ev.type === 'ack') {
+                clearTimeout(connectTimer);
+                setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
+              } else if (ev.type === 'delta' && ev.text) {
                 orbBtn.classList.remove('thinking');
                 replyText.textContent = ev.text;
                 replyToast.style.display = 'block';
