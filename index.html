@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#05070d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
@@ -13,57 +13,196 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <title>SOUNDWAVE JUNIOR — Phone & TV Companion</title>
   <style>
-    :root { --bg:#000000; --orb:#ff5733; --accent:#00ff00; --card:rgba(10,14,24,0.88); --border:rgba(56,189,248,0.28); --text:#f1f5f9; --muted:#94a3b8; }
-    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-    html, body { height:100%; width:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; overflow:hidden; }
-    .app { display:grid; grid-template-rows:auto auto 1fr auto; height:100dvh; max-width:1200px; margin:0 auto; padding:env(safe-area-inset-top,10px) 14px env(safe-area-inset-bottom,12px); gap:10px; }
-    @media (min-width:900px) { .app { grid-template-columns:360px 1fr; grid-template-rows:auto 1fr auto; gap:16px; padding:20px 28px; } header { grid-column:1/-1; } .orb-stage { grid-row:2/4; justify-content:center; } .feed { grid-column:2; grid-row:2; } .dock { grid-column:2; grid-row:3; } }
-    @media (min-width:1400px) { body { font-size:20px; } .orb-btn { width:220px !important; height:220px !important; } }
-    header { display:flex; align-items:center; justify-content:space-between; padding:6px 4px; border-bottom:1px solid var(--border); gap:8px; }
-    .brand { display:flex; align-items:center; gap:10px; }
-    .brand img { width:30px; height:30px; object-fit:contain; filter:drop-shadow(0 0 8px var(--orb)); }
-    .brand h1 { font-size:15px; letter-spacing:0.2em; font-weight:700; }
-    .pill { font-size:10px; letter-spacing:0.1em; padding:4px 9px; border-radius:999px; border:1px solid var(--border); color:var(--accent); background:rgba(0,0,0,0.7); font-family:monospace; }
-    .orb-stage { display:flex; flex-direction:column; align-items:center; gap:10px; padding:6px 0; }
-    .orb-btn { width:126px; height:126px; border-radius:50%; border:2px solid var(--orb); background:radial-gradient(circle at 38% 35%, var(--orb), #020617 78%); box-shadow:0 0 36px color-mix(in srgb, var(--orb) 55%, transparent), inset 0 0 22px rgba(255,255,255,0.22); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.2s ease; }
-    .orb-btn img { width:50px; height:50px; opacity:0.94; pointer-events:none; }
-    .orb-btn.listening { transform:scale(1.07); animation:pulse 1.1s infinite ease-in-out; }
-    @keyframes pulse { 0%,100% { box-shadow:0 0 34px var(--orb); } 50% { box-shadow:0 0 64px var(--orb); } }
-    .state-lbl { font-size:11px; letter-spacing:0.18em; color:var(--muted); text-transform:uppercase; font-family:monospace; text-align:center; }
-    .cassettes { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
-    .cass-btn { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:11px; letter-spacing:0.1em; cursor:pointer; font-family:monospace; }
-    .install-cta { background:linear-gradient(90deg,#06b6d4,#8b5cf6); color:#fff; border:none; border-radius:999px; padding:6px 14px; font-size:11px; font-weight:700; letter-spacing:0.08em; cursor:pointer; }
-    .feed { overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:8px 4px; }
-    .msg { max-width:88%; padding:10px 14px; border-radius:14px; font-size:14px; line-height:1.45; border:1px solid var(--border); background:var(--card); white-space:pre-wrap; word-break:break-word; }
-    .msg.user { align-self:flex-end; border-color:rgba(148,163,184,0.3); background:rgba(30,41,59,0.78); }
-    .msg.ai { align-self:flex-start; border-color:color-mix(in srgb, var(--orb) 50%, transparent); }
-    .dock { display:flex; gap:8px; align-items:center; padding-top:6px; border-top:1px solid var(--border); }
-    .dock input { flex:1; background:#0a0f1a; color:var(--text); border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:15px; outline:none; }
-    .dock button { background:var(--orb); color:#000; border:none; border-radius:12px; padding:12px 16px; font-weight:700; font-size:14px; cursor:pointer; }
-    .dock .mic-btn { background:#0a0f1a; color:var(--orb); border:1px solid var(--orb); padding:12px 14px; }
-    #hostModal { display:none; position:fixed; inset:0; z-index:998; background:rgba(0,0,0,0.92); align-items:center; justify-content:center; padding:20px; }
-    .modal-card { width:100%; max-width:420px; background:#090d16; border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:12px; }
-    .modal-card input { width:100%; background:#000; color:#fff; border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:monospace; font-size:13px; }
+    :root {
+      --bg: #05070d;
+      --orb: #ff5733;
+      --accent: #38bdf8;
+      --card: rgba(15, 21, 34, 0.78);
+      --glass: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #34d399;
+      --warn: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; width: 100%;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.14), var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr auto auto;
+      width: 100%; height: 100dvh; max-width: 1120px; margin: 0 auto;
+      padding: max(env(safe-area-inset-top, 10px), 10px) 12px max(env(safe-area-inset-bottom, 12px), 12px);
+      gap: 10px;
+      overflow-x: hidden;
+    }
+    .app > * { min-width: 0; max-width: 100%; }
+    @media (min-width: 900px) {
+      .app {
+        grid-template-columns: 340px minmax(0, 1fr);
+        grid-template-rows: auto 1fr auto auto;
+        gap: 16px; padding: 20px 28px;
+      }
+      header { grid-column: 1 / -1; }
+      .orb-stage { grid-row: 2 / 5; justify-content: center; }
+      .feed { grid-column: 2; grid-row: 2; }
+      .chips-row { grid-column: 2; grid-row: 3; }
+      .dock { grid-column: 2; grid-row: 4; }
+    }
+    @media (min-width: 1400px) {
+      body { font-size: 19px; }
+      .orb-btn { width: 200px !important; height: 200px !important; }
+    }
+    /* Spatial Glass Top Bar */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; gap: 6px;
+      background: var(--card);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
+    .brand img { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--orb) 75%, transparent)); }
+    .brand h1 { font-size: 12.5px; letter-spacing: 0.11em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-actions { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+    .hdr-btn {
+      min-height: 36px; padding: 0 9px;
+      background: var(--glass); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hdr-btn:active { background: rgba(255,255,255,0.14); }
+    .hdr-btn.kids { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--ok);
+      background: rgba(16, 185, 129, 0.1); white-space: nowrap;
+    }
+    .pill.offline { color: var(--warn); background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.35); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .install-cta {
+      min-height: 36px; padding: 0 13px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+      color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Tactile Core Orb Stage */
+    .orb-stage {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 22px;
+    }
+    .orb-btn {
+      width: 108px; height: 108px; border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--orb) 80%, #fff 20%);
+      background: radial-gradient(circle at 36% 32%, var(--orb), #070b18 80%);
+      box-shadow: 0 0 36px color-mix(in srgb, var(--orb) 48%, transparent), inset 0 0 22px rgba(255,255,255,0.22);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .orb-btn img { width: 46px; height: 46px; opacity: 0.96; pointer-events: none; }
+    .orb-btn.listening { transform: scale(1.07); animation: pulse 1.1s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 32px var(--orb); } 50% { box-shadow: 0 0 64px var(--orb); } }
+    .state-lbl { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; font-weight: 600; text-align: center; }
+
+    /* Smooth Frosted Chat Feed */
+    .feed {
+      overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 4px 2px; scroll-behavior: smooth;
+    }
+    .msg {
+      max-width: 88%; padding: 12px 15px; border-radius: 18px;
+      font-size: 15px; line-height: 1.48;
+      border: 1px solid var(--border); background: var(--card);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end; border-bottom-right-radius: 6px;
+      background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.32);
+    }
+    .msg.ai {
+      align-self: flex-start; border-bottom-left-radius: 6px;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Thumb-Zone Quick Suggestion & Cassette Chips (44px+ Touch Targets) */
+    .chips-row {
+      display: flex; gap: 8px; overflow-x: auto; padding: 2px 0;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      min-height: 44px; padding: 0 14px; flex-shrink: 0;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .chip-btn:active { background: rgba(255,255,255,0.14); border-color: var(--accent); }
+
+    /* Bottom Thumb-Zone Command Dock (48px+ Touch Targets) */
+    .dock {
+      display: flex; gap: 6px; align-items: center;
+      padding: 6px; border-radius: 20px;
+      background: var(--card);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+    }
+    .dock input {
+      flex: 1; min-width: 0; min-height: 46px; background: transparent; color: var(--text);
+      border: none; padding: 0 10px; font-size: 15px; outline: none;
+    }
+    .dock input::placeholder { color: var(--muted); }
+    .dock button {
+      flex-shrink: 0; min-height: 46px; min-width: 48px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff;
+      padding: 0 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .dock .mic-btn {
+      background: var(--glass); color: var(--accent);
+      border: 1px solid var(--border); padding: 0 14px;
+    }
+
+    /* Modals */
+    #hostModal { display: none; position: fixed; inset: 0; z-index: 998; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); align-items: center; justify-content: center; padding: 20px; }
+    .modal-card { width: 100%; max-width: 420px; background: #0c1220; border: 1px solid var(--border); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-card input { width: 100%; min-height: 46px; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-family: monospace; font-size: 13px; }
+    .update-banner { display: none; font-size: 11px; text-align: center; padding: 6px 10px; border-radius: 10px; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.4); color: #e0f2fe; }
   </style>
 </head>
 <body>
-  <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#000;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
+  <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#05070d;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
     <img src="./decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
-    <h2 style="letter-spacing:0.24em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
-    <p style="color:#94a3b8;font-size:13px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to request access to your home PC Soundwave OS.</p>
+    <h2 style="letter-spacing:0.22em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
+    <p style="color:#94a3b8;font-size:14px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to link to your home PC Soundwave OS.</p>
     <div id="gSignInBtn"></div>
     <div id="authErr" style="color:#fb7185;font-size:12px;font-family:monospace;"></div>
   </div>
 
   <div id="hostModal">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.16em;font-size:14px;color:var(--accent);">HOME PC SOUNDWAVE HOST</h3>
-      <p style="font-size:12px;color:var(--muted);">Enter your home PC Soundwave OS URL (Home Wi-Fi IP, Tailscale IP, or HTTPS Tunnel URL):</p>
+      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">HOME PC SOUNDWAVE HOST</h3>
+      <p style="font-size:13px;color:var(--muted);">Enter your Home PC URL (Home Wi-Fi IP or Anywhere-in-the-World HTTPS Tunnel URL from the PHONES tab):</p>
       <input id="hostInput" placeholder="http://192.168.0.252:4700" />
       <input id="tokenInput" placeholder="Optional pairing token" />
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button class="cass-btn" onclick="document.getElementById('hostModal').style.display='none'">Cancel</button>
-        <button class="install-cta" onclick="saveHostConfig()">Save &amp; Link</button>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+        <button class="hdr-btn" style="min-height:44px;padding:0 16px;" onclick="document.getElementById('hostModal').style.display='none'">Cancel</button>
+        <button class="install-cta" style="min-height:44px;padding:0 18px;" onclick="saveHostConfig()">Save &amp; Link</button>
       </div>
     </div>
   </div>
@@ -72,41 +211,47 @@
     <header>
       <div class="brand">
         <img src="./decepticon-logo.png" alt="Soundwave" />
-        <h1>SOUNDWAVE JR</h1>
+        <h1>SOUNDWAVE</h1>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <button id="installBtn" class="install-cta" style="display:none;">INSTALL APP</button>
-        <button class="cass-btn" onclick="openHostModal()">HOST</button>
-        <span id="connPill" class="pill">LINKING...</span>
+      <div class="hdr-actions">
+        <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
+        <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
+        <button class="hdr-btn" onclick="openHostModal()">HOST</button>
+        <span id="connPill" class="pill"><span class="dot"></span><span id="connText">LINKING</span></span>
       </div>
     </header>
 
     <section class="orb-stage">
-      <button id="orbBtn" class="orb-btn" title="Tap to Speak with Soundwave">
+      <button id="orbBtn" class="orb-btn" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
         <img src="./decepticon-logo.png" alt="Core" />
       </button>
       <div id="stateLbl" class="state-lbl">STANDBY · TAP ORB TO SPEAK</div>
-      <div class="cassettes">
-        <button class="cass-btn" onclick="sendDirective('Laserbeak, eject. Scan my screen.')">LASERBEAK</button>
-        <button class="cass-btn" onclick="sendDirective('Ravage, eject. Audit my code.')">RAVAGE</button>
-        <button class="cass-btn" onclick="sendDirective('Rumble, eject. Scan and sync vault.')">RUMBLE</button>
-      </div>
+      <div id="updateBanner" class="update-banner">Updating Soundwave Junior automatically...</div>
     </section>
 
     <main id="feed" class="feed">
-      <div class="msg ai">Soundwave Junior online. Tap INSTALL APP to add to your phone home screen, or tap HOST to point to your home PC Soundwave OS.</div>
+      <div class="msg ai">Soundwave Junior online. Tap the orb to speak, pick a quick action below, or tap HOST to link your Home PC from anywhere.</div>
     </main>
 
+    <div class="chips-row" aria-label="Quick Actions">
+      <button class="chip-btn" onclick="sendDirective('Make a Donald Duck coloring page for my kids')">🎨 Coloring Page</button>
+      <button class="chip-btn" onclick="sendDirective('I want a Sonic running game')">🎮 Kids Game</button>
+      <button class="chip-btn" onclick="sendDirective('Laserbeak, eject. Scan my screen.')">🦅 Laserbeak</button>
+      <button class="chip-btn" onclick="sendDirective('Ravage, eject. Audit my code.')">🐆 Ravage</button>
+      <button class="chip-btn" onclick="sendDirective('Rumble, eject. Check disk space and vault.')">🔊 Rumble</button>
+    </div>
+
     <form id="cmdForm" class="dock">
-      <button type="button" id="micBtn" class="mic-btn">MIC</button>
-      <input id="cmdInput" type="text" placeholder="Command Soundwave..." autocomplete="off" />
+      <button type="button" id="micBtn" class="mic-btn" aria-label="Voice Microphone">MIC</button>
+      <input id="cmdInput" type="text" placeholder="Ask Soundwave anything..." autocomplete="off" />
       <button type="submit">SEND</button>
     </form>
   </div>
 
   <script>
     const params = new URLSearchParams(location.search);
-    const isHostedOnPc = !location.hostname.endsWith('github.io');
+    const isCapacitor = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port);
+    const isHostedOnPc = !location.hostname.endsWith('github.io') && !isCapacitor;
     let apiBase = params.get('host') || localStorage.getItem('sw_api_base') || (isHostedOnPc ? '' : 'http://192.168.0.252:4700');
     let token = params.get('token') || localStorage.getItem('sw_mobile_token') || '';
     if (params.get('host')) localStorage.setItem('sw_api_base', apiBase);
@@ -118,8 +263,15 @@
     const orbBtn = document.getElementById('orbBtn');
     const stateLbl = document.getElementById('stateLbl');
     const connPill = document.getElementById('connPill');
+    const connText = document.getElementById('connText');
     const authGate = document.getElementById('authGate');
     const authErr = document.getElementById('authErr');
+    const updateBanner = document.getElementById('updateBanner');
+
+    function setConnState(label, offline) {
+      connText.textContent = label;
+      connPill.classList.toggle('offline', Boolean(offline));
+    }
 
     function openHostModal() {
       document.getElementById('hostInput').value = apiBase || 'http://192.168.0.252:4700';
@@ -148,22 +300,49 @@
           localStorage.setItem('sw_mobile_token', token);
           localStorage.setItem('sw_google_email', data.email || '');
           authGate.style.display = 'none';
-          connPill.textContent = 'GOOGLE VERIFIED';
+          setConnState('GOOGLE OK', false);
         } else {
-          authErr.textContent = data.error || 'Pending owner approval in Soundwave OS -> ACCESS tab.';
+          authErr.textContent = data.error || 'Pending owner approval in Soundwave OS -> PHONES tab.';
         }
       } catch (e) { authErr.textContent = 'Host unreachable: ' + e; }
     };
 
+    // Automatic Live Phone Over-The-Air Update Checker (runs on boot, focus & every 60s)
+    async function checkLiveAutoUpdate() {
+      const urls = [api('/mobile/version.json')];
+      if (!isHostedOnPc) urls.push('./version.json?t=' + Date.now());
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (!r.ok) continue;
+          const v = await r.json();
+          const prev = localStorage.getItem('sw_jr_ver');
+          if (prev && v.version && prev !== v.version) {
+            localStorage.setItem('sw_jr_ver', v.version);
+            updateBanner.style.display = 'block';
+            if ('caches' in window) {
+              const ks = await caches.keys();
+              await Promise.all(ks.map(k => caches.delete(k)));
+            }
+            setTimeout(() => location.reload(), 600);
+            return;
+          } else if (v.version) {
+            localStorage.setItem('sw_jr_ver', v.version);
+          }
+          break;
+        } catch {}
+      }
+    }
+
     function syncWithHomePc() {
-      fetch(api('/api/autonomy/status')).then(r => r.json()).then(d => {
+      fetch(api('/api/autonomy/status')).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
         const id = d.chosen_identity || {};
         if (id.orb_color) document.documentElement.style.setProperty('--orb', id.orb_color);
         if (id.accent_color) document.documentElement.style.setProperty('--accent', id.accent_color);
-        connPill.textContent = localStorage.getItem('sw_google_email') ? 'GOOGLE VERIFIED' : 'HOME PC LINKED';
-      }).catch(() => { connPill.textContent = 'SET HOST'; });
+        setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
+      }).catch(() => { setConnState('SET HOST', true); });
 
-      fetch(api('/api/mobile/auth/config')).then(r => r.json()).then(cfg => {
+      fetch(api('/api/mobile/auth/config')).then(r => r.ok ? r.json() : Promise.reject()).then(cfg => {
         const savedEmail = localStorage.getItem('sw_google_email');
         if (cfg.require_google_signin && cfg.google_client_id && !savedEmail) {
           authGate.style.display = 'flex';
@@ -183,16 +362,11 @@
         body: JSON.stringify({ name: navigator.platform || 'Soundwave Junior', device_type: devType, user_agent: navigator.userAgent })
       }).catch(() => {});
 
-      fetch(api('/mobile/version.json')).then(r => r.json()).then(v => {
-        const prev = localStorage.getItem('sw_jr_ver');
-        if (prev && v.version && prev !== v.version) {
-          localStorage.setItem('sw_jr_ver', v.version);
-          if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k)));
-          location.reload();
-        } else if (v.version) localStorage.setItem('sw_jr_ver', v.version);
-      }).catch(() => {});
+      checkLiveAutoUpdate();
     }
     syncWithHomePc();
+    setInterval(checkLiveAutoUpdate, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveAutoUpdate(); });
 
     function appendMsg(text, role) {
       const div = document.createElement('div');
@@ -212,6 +386,20 @@
       } catch {}
     }
 
+    let userProfile = localStorage.getItem('sw_profile') || 'Adults';
+    function renderProfileBtn() {
+      const btn = document.getElementById('profileBtn');
+      const isKids = userProfile === 'Children';
+      btn.textContent = isKids ? 'KIDS' : 'ADULT';
+      btn.classList.toggle('kids', isKids);
+    }
+    function toggleProfile() {
+      userProfile = (userProfile === 'Adults') ? 'Children' : 'Adults';
+      localStorage.setItem('sw_profile', userProfile);
+      renderProfileBtn();
+    }
+    renderProfileBtn();
+
     async function sendDirective(text) {
       const clean = (text || '').trim();
       if (!clean) return;
@@ -220,17 +408,30 @@
       try {
         const res = await fetch(api('/api/chat'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
           body: JSON.stringify({ text: clean, source: 'mobile' })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          appendMsg(data.detail || data.error || ('Host returned HTTP ' + res.status), 'ai');
+          setConnState('AUTH REQ', true);
+          return;
+        }
         const reply = data.reply || data.error || 'Acknowledged.';
         appendMsg(reply, 'ai');
         speakBrowser(reply);
-        connPill.textContent = 'HOME PC LINKED';
+        const recs = data.receipts || [];
+        for (const rc of recs) {
+          const u = rc && (rc.url || (rc.browser_receipt && rc.browser_receipt.url));
+          if (u && /^https?:\/\//i.test(u)) {
+            window.open(u, '_blank');
+            break;
+          }
+        }
+        setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
       } catch {
-        appendMsg('Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to update your Home Wi-Fi / Tailscale / Tunnel URL.', 'ai');
-        connPill.textContent = 'OFFLINE';
+        appendMsg('Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your Home Wi-Fi IP or Anywhere Tunnel URL.', 'ai');
+        setConnState('OFFLINE', true);
       } finally {
         stateLbl.textContent = 'STANDBY · TAP ORB TO SPEAK';
       }

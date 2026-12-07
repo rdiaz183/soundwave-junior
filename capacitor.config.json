@@ -1,0 +1,15 @@
+{
+  "appId": "com.soundwaveos.junior",
+  "appName": "Soundwave Junior",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://rdiaz183.github.io/soundwave-junior/",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "backgroundColor": "#000000",
+    "allowMixedContent": true
+  }
+}

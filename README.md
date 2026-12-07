@@ -1,21 +1,19 @@
-# Soundwave Junior — 1-Click Phone, Tablet & TV Install
+# Soundwave Junior — Standalone Phone, Tablet & TV App
 
-## 1-Click Install on Your Phone (Pixel 9 / Android / iPhone / Tablet / Smart TV)
+## 1-Click Install on Your Phone (Pixel 9 / Android)
 
-### **[CLICK HERE ON YOUR PHONE TO INSTALL SOUNDWAVE JUNIOR](https://rdiaz183.github.io/soundwave-junior/)**
+### Option A — True Standalone Native Android App (`.apk` — Zero Browser Bar, Decepticon App Icon)
+- **[DOWNLOAD `Soundwave-Junior.apk` DIRECTLY TO YOUR PHONE](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior.apk)**
+  - Automatically built by GitHub Actions (Capacitor native Android build) on every push!
+  - Works just like Gmail or Gemini: standalone app icon with the Soundwave Decepticon logo, zero Chrome address bar, connects straight to your home PC Soundwave OS from anywhere in the country (NYC, 5G, or Home Wi-Fi) via Soundwave's built-in **Worldwide HTTPS Tunnel** (`PHONES` tab → *Enable Anywhere-in-the-World Link*).
 
-1. Open **`https://rdiaz183.github.io/soundwave-junior/`** in Chrome (Pixel 9 / Android) or Safari (iPhone).
-2. Tap the glowing **INSTALL APP** button (or browser menu -> *Add to Home Screen*).
-3. Tap **HOST** inside the app to confirm your home PC Soundwave OS URL (Home Wi-Fi `http://192.168.0.252:4700`, Tailscale IP, or Cloudflare HTTPS Tunnel).
-4. If Google Sign-In protection is enabled, sign in with your Google account and tap **Approve** in your desktop **Soundwave OS → `ACCESS`** tab!
+### Option B — Instant Zero-Download Web App (iPhone / iPad / Smart TV / Android)
+- **[OPEN SOUNDWAVE JUNIOR LIVE](https://rdiaz183.github.io/soundwave-junior/)** → Tap **INSTALL APP** (or *Add to Home Screen*).
 
 ---
 
-### Alternative Connection Modes
-- **Direct Home Wi-Fi (Instant)**: Open `http://192.168.0.252:4700/mobile` on any device on your home Wi-Fi and tap **INSTALL APP**.
-- **Outside the House (5G / Cellular)**: Install free [Tailscale](https://tailscale.com) on your PC and phone, OR call `POST /api/mobile/remote` for an instant HTTPS Cloudflare Quick Tunnel.
-- **2-Way SMS Text Message**: Point Twilio, Android MacroDroid/Tasker, or Apple Shortcuts to `POST /api/sms/webhook` (`{"from": "+1...", "body": "..."}`).
-- **Google Play Store `.aab` / Pixel 9 `.apk` Builder**: Run `.\build_android_playstore.ps1` (see [PLAY_STORE_GUIDE.md](./PLAY_STORE_GUIDE.md)).
+### Security & Manager Approval
+- Protected by **Google Sign-In** + real-time **Owner Approval**: whenever someone tries to sign in, Soundwave OS announces `"Somebody is trying to sign in — do you approve?"` inside the **`PHONES`** tab so only approved family members can connect.
 
-### Auto-Updates
-Soundwave Junior automatically checks `GET /mobile/version.json` on your home PC Soundwave OS server and refreshes itself over the air whenever Soundwave updates.
+### 2-Way SMS Text Message Bridge
+- Send any command by text message via `POST /api/sms/webhook` (`{"from": "+1...", "body": "..."}`).
