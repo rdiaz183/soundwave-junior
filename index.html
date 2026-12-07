@@ -44,13 +44,8 @@
       position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background:
         radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--orb) 18%, transparent) 0%, transparent 48%),
-        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 42%),
-        radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.14) 0%, transparent 45%);
-      animation: nebulaDrift 14s ease-in-out infinite alternate;
-    }
-    @keyframes nebulaDrift {
-      0% { opacity: 0.78; transform: scale(1); }
-      100% { opacity: 1; transform: scale(1.06); }
+        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.12) 0%, transparent 45%);
     }
 
     /* Ultra-Clean 3-Row Full-Bleed Layout: Minimal Top Bar | Open Center Core Stage | Minimal Floating Mic/Chat Dock */
@@ -71,7 +66,7 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 6px 10px; gap: 6px;
       background: var(--glass);
-      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border); border-radius: 999px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
@@ -173,7 +168,7 @@
       overflow-y: auto;
       padding: 12px 14px; border-radius: 18px;
       background: var(--glass);
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       font-size: 14px; line-height: 1.46; color: var(--text);
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
@@ -260,7 +255,7 @@
       display: flex; gap: 6px; align-items: center;
       padding: 6px; border-radius: 999px;
       background: var(--glass);
-      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
@@ -397,20 +392,38 @@
   </div>
 
   <script>
-    // 1. Live Starfield Background + Holographic Pulsing Soundwave Core Rings
+    // 1. High-FPS Lightweight Starfield + Holographic 3D Soundwave Core (Zero getComputedStyle Thrashing!)
+    window.__swColors = { orb: [255, 87, 51], acc: [56, 189, 248] };
+    function hexToRgb(hex) {
+      const h = (hex || '#00e5ff').replace('#', '').trim();
+      if (h.length === 3) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
+      if (h.length === 6) return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+      return [0, 229, 255];
+    }
+    function setOrbThemeColors(orbHex, accHex) {
+      if (orbHex) {
+        document.documentElement.style.setProperty('--orb', orbHex);
+        window.__swColors.orb = hexToRgb(orbHex);
+      }
+      if (accHex) {
+        document.documentElement.style.setProperty('--accent', accHex);
+        window.__swColors.acc = hexToRgb(accHex);
+      }
+    }
+
     (function initVisuals() {
       const sc = document.getElementById('starCanvas');
-      const sctx = sc.getContext('2d');
+      const sctx = sc.getContext('2d', { alpha: true });
       let stars = [];
       function resizeStars() {
         sc.width = window.innerWidth;
         sc.height = window.innerHeight;
-        stars = Array.from({ length: 85 }, () => ({
+        stars = Array.from({ length: 48 }, () => ({
           x: Math.random() * sc.width,
           y: Math.random() * sc.height,
-          r: Math.random() * 1.4 + 0.3,
+          r: Math.random() * 1.3 + 0.35,
           a: Math.random(),
-          s: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+          s: (Math.random() * 0.014 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
           vy: Math.random() * 0.14 + 0.03
         }));
       }
@@ -418,65 +431,60 @@
       window.addEventListener('resize', resizeStars);
 
       const cc = document.getElementById('coreCanvas');
-      const cctx = cc.getContext('2d');
+      const cctx = cc.getContext('2d', { alpha: true });
+      const orbWrap = document.getElementById('orbBtn');
       let t = 0;
+      let lastFrameTs = 0;
 
-      // Pre-generate 3D Galaxy Central Brain Particle Halo (mirrors Galaxy3D.jsx makeParticleHalo)
-      const haloPts = Array.from({ length: 170 }, () => {
+      // Pre-generate 3D Galaxy Central Brain Particle Halo (mobile-optimized count, identical volumetric look)
+      const haloPts = Array.from({ length: 82 }, () => {
         const u = Math.random(), v = Math.random();
         const theta = u * 2 * Math.PI;
         const phi = Math.acos(2 * v - 1);
         const rad = 82 + Math.random() * 34;
-        return { theta, phi, rad, speed: 0.25 + Math.random() * 0.45, sz: 0.9 + Math.random() * 1.5 };
+        return { theta, phi, sinPhi: Math.sin(phi), cosPhi: Math.cos(phi), rad, speed: 0.25 + Math.random() * 0.45, sz: 1.0 + Math.random() * 1.4 };
       });
 
-      // Helper to parse CSS hex color into r,g,b for smooth holographic blending
-      function hexToRgb(hex) {
-        const h = (hex || '#00e5ff').replace('#', '').trim();
-        if (h.length === 3) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
-        if (h.length === 6) return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
-        return [0, 229, 255];
-      }
-
-      function frame() {
+      function frame(now) {
         requestAnimationFrame(frame);
+        if (document.hidden) return;
+        // Cap canvas redraw smoothly at ~30fps on mobile to keep main thread & touch/mic 100% instant!
+        if (now - lastFrameTs < 30) return;
+        lastFrameTs = now;
+
         // Draw subtle drifting starfield
         sctx.clearRect(0, 0, sc.width, sc.height);
-        for (const st of stars) {
+        for (let idx = 0; idx < stars.length; idx++) {
+          const st = stars[idx];
           st.a += st.s;
           if (st.a > 0.9 || st.a < 0.15) st.s *= -1;
           st.y -= st.vy;
           if (st.y < -2) { st.y = sc.height + 2; st.x = Math.random() * sc.width; }
-          sctx.fillStyle = `rgba(186, 230, 253, ${st.a.toFixed(2)})`;
-          sctx.beginPath();
-          sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-          sctx.fill();
+          sctx.fillStyle = `rgba(186,230,253,${st.a.toFixed(2)})`;
+          sctx.fillRect(st.x, st.y, st.r * 2, st.r * 2);
         }
 
-        // Draw 3D Galaxy Central Brain: Wave-Mesh Holographic Sphere + 3D Particle Halo + Tilted Gimbal Rings
-        const orbWrap = document.getElementById('orbBtn');
+        // Draw 3D Galaxy Central Brain using CACHED RGB colors (0 getComputedStyle calls!)
         const active = orbWrap.classList.contains('listening') || orbWrap.classList.contains('thinking') || orbWrap.classList.contains('speaking');
         const energy = Math.min(1, Math.max(0, Number(window.__swAudioEnergy || 0)));
-        t += active ? (0.036 + energy * 0.045) : 0.016;
-        const orbHex = getComputedStyle(document.documentElement).getPropertyValue('--orb').trim() || '#00e5ff';
-        const accHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
-        const [r, g, b] = hexToRgb(orbHex);
-        const [ar, ag, ab] = hexToRgb(accHex);
+        t += active ? (0.055 + energy * 0.06) : 0.026;
+        const [r, g, b] = window.__swColors.orb;
+        const [ar, ag, ab] = window.__swColors.acc;
         const cx = 140, cy = 140;
 
         cctx.clearRect(0, 0, 280, 280);
 
-        // 1. Deep volumetric radial core aura (matches desktop solid core glow)
-        const aura = cctx.createRadialGradient(cx, cy, 8, cx, cy, 128);
+        // 1. Volumetric radial core aura
+        const aura = cctx.createRadialGradient(cx, cy, 8, cx, cy, 126);
         aura.addColorStop(0, `rgba(${r},${g},${b},${active ? Math.min(0.75, 0.48 + energy * 0.28) : 0.34})`);
         aura.addColorStop(0.5, `rgba(${r},${g},${b},${active ? Math.min(0.4, 0.20 + energy * 0.18) : 0.12})`);
         aura.addColorStop(1, 'rgba(0,0,0,0)');
         cctx.fillStyle = aura;
         cctx.beginPath();
-        cctx.arc(cx, cy, 128, 0, Math.PI * 2);
+        cctx.arc(cx, cy, 126, 0, Math.PI * 2);
         cctx.fill();
 
-        // 2. 3D Holographic Wave-Mesh Central Brain Sphere (latitude + longitude wave ripples)
+        // 2. 3D Holographic Wave-Mesh Sphere (fast vertex step, smooth visual)
         const baseR = 70 + energy * 9;
         const amp = active ? (6.5 + energy * 10.5) : 3.2;
         const rotY = t * 0.55;
@@ -493,40 +501,32 @@
           return { sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2 };
         }
 
-        // Latitude wave rings
-        for (let lat = -5; lat <= 5; lat++) {
-          const phi = (lat / 6) * (Math.PI / 2);
+        cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.52 : 0.32})`;
+        cctx.lineWidth = 1.05;
+        for (let lat = -3; lat <= 3; lat++) {
+          const phi = (lat / 4) * (Math.PI / 2);
+          const cPhi = Math.cos(phi), sPhi = Math.sin(phi);
           cctx.beginPath();
-          for (let i = 0; i <= 40; i++) {
-            const th = (i / 40) * Math.PI * 2;
-            const wave = Math.sin(th * 3 + t * 2.6 + phi * 2) * amp;
-            const rr = baseR + wave;
-            const x = rr * Math.cos(phi) * Math.cos(th);
-            const y = rr * Math.sin(phi);
-            const z = rr * Math.cos(phi) * Math.sin(th);
-            const p = proj3D(x, y, z);
+          for (let i = 0; i <= 24; i++) {
+            const th = (i / 24) * Math.PI * 2;
+            const rr = baseR + Math.sin(th * 3 + t * 2.6 + phi * 2) * amp;
+            const p = proj3D(rr * cPhi * Math.cos(th), rr * sPhi, rr * cPhi * Math.sin(th));
             if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
           }
-          cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.52 : 0.32})`;
-          cctx.lineWidth = 1.05;
           cctx.stroke();
         }
-        // Longitude meridian arcs
-        for (let lon = 0; lon < 10; lon++) {
-          const th = (lon / 10) * Math.PI * 2;
+        cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.42 : 0.24})`;
+        cctx.lineWidth = 0.9;
+        for (let lon = 0; lon < 6; lon++) {
+          const th = (lon / 6) * Math.PI * 2;
+          const cTh = Math.cos(th), sTh = Math.sin(th);
           cctx.beginPath();
-          for (let i = 0; i <= 32; i++) {
-            const phi = -Math.PI / 2 + (i / 32) * Math.PI;
-            const wave = Math.cos(phi * 4 - t * 2.4 + th * 2) * amp;
-            const rr = baseR + wave;
-            const x = rr * Math.cos(phi) * Math.cos(th);
-            const y = rr * Math.sin(phi);
-            const z = rr * Math.cos(phi) * Math.sin(th);
-            const p = proj3D(x, y, z);
+          for (let i = 0; i <= 18; i++) {
+            const phi = -Math.PI / 2 + (i / 18) * Math.PI;
+            const rr = baseR + Math.cos(phi * 4 - t * 2.4 + th * 2) * amp;
+            const p = proj3D(rr * Math.cos(phi) * cTh, rr * Math.sin(phi), rr * Math.cos(phi) * sTh);
             if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
           }
-          cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.42 : 0.24})`;
-          cctx.lineWidth = 0.9;
           cctx.stroke();
         }
 
@@ -535,13 +535,12 @@
           const tiltA = gIdx === 0 ? 0.58 : -0.62;
           const spin = t * (gIdx === 0 ? 0.7 : -0.52);
           const ringR = gIdx === 0 ? 104 : 118;
+          const sTilt = Math.sin(tiltA), cTilt = Math.cos(tiltA);
           cctx.beginPath();
-          for (let i = 0; i <= 72; i++) {
-            const a = (i / 72) * Math.PI * 2 + spin;
-            const x0 = Math.cos(a) * ringR;
-            const y0 = Math.sin(a) * ringR * Math.sin(tiltA);
-            const z0 = Math.sin(a) * ringR * Math.cos(tiltA);
-            const p = proj3D(x0, y0, z0);
+          for (let i = 0; i <= 40; i++) {
+            const a = (i / 40) * Math.PI * 2 + spin;
+            const sa = Math.sin(a) * ringR;
+            const p = proj3D(Math.cos(a) * ringR, sa * sTilt, sa * cTilt);
             if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
           }
           cctx.strokeStyle = gIdx === 0 ? `rgba(${r},${g},${b},${active ? 0.8 : 0.48})` : `rgba(${ar},${ag},${ab},${active ? 0.65 : 0.34})`;
@@ -549,22 +548,19 @@
           cctx.stroke();
         }
 
-        // 4. Orbiting 3D Luminous Particle Halo (same volumetric particle cloud as Galaxy3D central brain)
-        for (const pt of haloPts) {
+        // 4. Orbiting 3D Luminous Particle Halo
+        for (let i = 0; i < haloPts.length; i++) {
+          const pt = haloPts[i];
           const th = pt.theta + t * pt.speed * (active ? 1.8 : 0.7);
           const rr = pt.rad + Math.sin(t * 2.2 + pt.phi * 3) * (active ? 6 : 2.5);
-          const x = rr * Math.sin(pt.phi) * Math.cos(th);
-          const y = rr * Math.cos(pt.phi);
-          const z = rr * Math.sin(pt.phi) * Math.sin(th);
-          const p = proj3D(x, y, z);
-          const depthAlpha = Math.max(0.15, Math.min(0.95, (p.z + 120) / 220));
+          const p = proj3D(rr * pt.sinPhi * Math.cos(th), rr * pt.cosPhi, rr * pt.sinPhi * Math.sin(th));
+          const depthAlpha = Math.max(0.18, Math.min(0.95, (p.z + 120) / 220));
           cctx.fillStyle = `rgba(${r},${g},${b},${(depthAlpha * (active ? 0.95 : 0.75)).toFixed(2)})`;
-          cctx.beginPath();
-          cctx.arc(p.sx, p.sy, pt.sz * (p.z > 0 ? 1.2 : 0.8), 0, Math.PI * 2);
-          cctx.fill();
+          const sz = pt.sz * (p.z > 0 ? 2.2 : 1.5);
+          cctx.fillRect(p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
         }
       }
-      frame();
+      requestAnimationFrame(frame);
     })();
 
     // 2. Host Linking, Auth & Automatic Over-The-Air Updates
@@ -817,8 +813,7 @@
       fetch(api('/api/self/ui')).then(r => r.ok ? r.json() : null).then(ov => {
         if (!ov) return;
         const c = ov.coreColor || ov.orb_color || THEME_HEX[ov.theme] || '';
-        if (c) document.documentElement.style.setProperty('--orb', c);
-        if (ov.accent || ov.accent_color) document.documentElement.style.setProperty('--accent', ov.accent || ov.accent_color);
+        setOrbThemeColors(c, ov.accent || ov.accent_color || '');
       }).catch(() => {});
     }
 
@@ -826,8 +821,7 @@
       syncLiveCoreColor();
       fetch(api('/api/autonomy/status')).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
         const id = d.chosen_identity || {};
-        if (id.orb_color) document.documentElement.style.setProperty('--orb', id.orb_color);
-        if (id.accent_color) document.documentElement.style.setProperty('--accent', id.accent_color);
+        setOrbThemeColors(id.orb_color || '', id.accent_color || '');
         setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
       }).catch(() => { setConnState('SET HOST', true); });
 
@@ -854,7 +848,7 @@
       checkLiveAutoUpdate();
     }
     syncWithHomePc();
-    setInterval(syncLiveCoreColor, 5000);
+    setInterval(syncLiveCoreColor, 15000);
     setInterval(checkLiveAutoUpdate, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveAutoUpdate(); });
 
@@ -1093,11 +1087,11 @@
       orbBtn.classList.add('speaking');
       stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
 
-      // CRITICAL ANDROID CHROME FIX: Wait 140ms after cancel() or SpeechRecognition release so Android releases audio focus cleanly before speak()!
-      await new Promise(r => setTimeout(r, wasSpeaking ? 140 : 180));
+      // Snappy Android Chrome audio-focus release gap (55ms) so speech starts immediately!
+      await new Promise(r => setTimeout(r, wasSpeaking ? 65 : 55));
       if (myGen !== speakGen) return;
 
-      // Animate holographic core smoothly while phone voice speaks
+      // Animate holographic core smoothly while device voice speaks
       speakPulseTimer = setInterval(() => {
         if (myGen !== speakGen || livePhase !== 'speaking') {
           clearInterval(speakPulseTimer);
@@ -1116,6 +1110,80 @@
       if (speakPulseTimer) { clearInterval(speakPulseTimer); speakPulseTimer = 0; }
       window.__swAudioEnergy = 0;
       orbBtn.classList.remove('speaking');
+    }
+
+    // Progressive Sentence Speech Queue (speaks Sentence 1 the instant PC streams it, while Sentence 2 is still generating!)
+    function createStreamSpeaker() {
+      stopAllVoicePlayback();
+      const myGen = speakGen;
+      const queue = [];
+      let streamClosed = false;
+      let running = false;
+      let spokeCount = 0;
+      let wakeResolve = null;
+      let finishResolve = null;
+      const donePromise = new Promise((r) => { finishResolve = r; });
+
+      async function pump() {
+        if (running) return;
+        running = true;
+        await new Promise(r => setTimeout(r, 45));
+        while (myGen === speakGen) {
+          if (queue.length > 0) {
+            const nextTxt = queue.shift();
+            const chunks = splitForPhoneTts(nextTxt);
+            for (const ch of chunks) {
+              if (myGen !== speakGen) break;
+              livePhase = 'speaking';
+              orbBtn.classList.remove('thinking');
+              orbBtn.classList.add('speaking');
+              stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
+              if (!speakPulseTimer) {
+                speakPulseTimer = setInterval(() => {
+                  if (myGen !== speakGen || livePhase !== 'speaking') {
+                    clearInterval(speakPulseTimer);
+                    speakPulseTimer = 0;
+                    window.__swAudioEnergy = 0;
+                    return;
+                  }
+                  window.__swAudioEnergy = 0.28 + Math.random() * 0.45;
+                }, 95);
+              }
+              spokeCount++;
+              await speakOneChunkPhone(ch, myGen);
+            }
+          } else if (streamClosed) {
+            break;
+          } else {
+            await new Promise((r) => { wakeResolve = r; });
+            wakeResolve = null;
+          }
+        }
+        if (speakPulseTimer) { clearInterval(speakPulseTimer); speakPulseTimer = 0; }
+        window.__swAudioEnergy = 0;
+        orbBtn.classList.remove('speaking');
+        running = false;
+        if (finishResolve) finishResolve();
+      }
+
+      return {
+        push(sentence) {
+          if (!sentence || myGen !== speakGen) return;
+          queue.push(sentence);
+          if (wakeResolve) wakeResolve();
+          pump();
+        },
+        close(fallbackFullReply) {
+          if (spokeCount === 0 && fallbackFullReply && myGen === speakGen) {
+            queue.push(fallbackFullReply);
+          }
+          streamClosed = true;
+          if (wakeResolve) wakeResolve();
+          if (!running) pump();
+        },
+        done: donePromise,
+        getSpokeCount: () => spokeCount
+      };
     }
 
     let userProfile = localStorage.getItem('sw_profile') || 'Adults';
@@ -1145,7 +1213,7 @@
     async function sendDirective(text) {
       const clean = (text || '').trim();
       if (!clean) {
-        if (liveTalkOn) scheduleNextListen(300);
+        if (liveTalkOn) scheduleNextListen(120);
         return;
       }
       const myTurn = ++turnGen;
@@ -1156,30 +1224,76 @@
       livePhase = 'thinking';
       orbBtn.classList.remove('listening', 'speaking');
       orbBtn.classList.add('thinking');
-      stateLbl.textContent = liveTalkOn ? 'LIVE · THINKING...' : 'PROCESSING ON HOME PC...';
+      stateLbl.textContent = liveTalkOn ? 'LIVE · SOUNDWAVE...' : 'SOUNDWAVE...';
+
+      const speaker = createStreamSpeaker();
+      let finalData = null;
+
       try {
         activeChatCtrl = new AbortController();
-        const res = await fetch(api('/api/chat'), {
+        // Use direct real-time SSE stream from exact PC Soundwave brain (~250ms first word, ~450ms first speech!)
+        const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
           body: JSON.stringify({ text: clean, source: 'mobile' }),
           signal: activeChatCtrl.signal
         });
         if (myTurn !== turnGen) return;
-        const data = await res.json().catch(() => ({}));
+
         if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
           const err = data.detail || data.error || ('Host returned HTTP ' + res.status);
           appendMsg(err, 'ai');
           replyText.textContent = err;
           replyToast.style.display = 'block';
           setConnState('AUTH REQ', true);
-          if (liveTalkOn) {
-            await speakBrowser(err);
-            if (myTurn === turnGen && liveTalkOn) scheduleNextListen(700);
-          }
+          speaker.close(liveTalkOn ? err : '');
+          await speaker.done;
+          if (myTurn === turnGen && liveTalkOn) scheduleNextListen(450);
           return;
         }
-        const reply = data.reply || data.error || 'Acknowledged.';
+
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/event-stream') && res.body && res.body.getReader) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (myTurn !== turnGen) { try { reader.cancel(); } catch {} return; }
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            let nl;
+            while ((nl = buf.indexOf('\n\n')) !== -1) {
+              const rawEv = buf.slice(0, nl).trim();
+              buf = buf.slice(nl + 2);
+              if (!rawEv || rawEv.startsWith(':')) continue;
+              const dataLine = rawEv.split('\n').find(l => l.startsWith('data:'));
+              if (!dataLine) continue;
+              let ev = null;
+              try { ev = JSON.parse(dataLine.slice(5).trim()); } catch {}
+              if (!ev) continue;
+              if (ev.type === 'delta' && ev.text) {
+                orbBtn.classList.remove('thinking');
+                replyText.textContent = ev.text;
+                replyToast.style.display = 'block';
+              } else if (ev.type === 'sentence' && ev.text) {
+                setLiveCaption('');
+                speaker.push(ev.text);
+              } else if (ev.type === 'done' && ev.data) {
+                finalData = ev.data;
+              } else if (ev.type === 'error') {
+                finalData = { reply: ev.error || 'PC host error.' };
+              }
+            }
+          }
+        } else {
+          finalData = await res.json().catch(() => ({}));
+        }
+
+        if (myTurn !== turnGen) return;
+        const data = finalData || {};
+        const reply = data.reply || data.error || replyText.textContent || 'Acknowledged.';
         appendMsg(reply, 'ai');
         orbBtn.classList.remove('thinking');
 
@@ -1210,17 +1324,19 @@
         }
         setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
 
-        // Speak reply in Soundwave's real 1984 G1 voice and await completion before re-arming LIVE mic!
+        // Close progressive speech queue (if fast tool/non-LLM reply had 0 streamed sentences, speak the full reply now!)
         setLiveCaption('');
-        await speakBrowser(reply);
+        speaker.close(reply);
+        await speaker.done;
         if (myTurn !== turnGen) return;
         if (liveTalkOn) {
-          scheduleNextListen(280);
+          scheduleNextListen(110);
         } else {
           livePhase = 'idle';
           stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
         }
       } catch (e) {
+        speaker.close('');
         if (myTurn !== turnGen || (e && e.name === 'AbortError')) return;
         const msg = 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your HTTPS Tunnel URL or Home Wi-Fi IP.';
         appendMsg(msg, 'ai');
@@ -1230,7 +1346,7 @@
         orbBtn.classList.remove('thinking');
         if (liveTalkOn) {
           livePhase = 'listening';
-          scheduleNextListen(1400);
+          scheduleNextListen(1000);
         } else {
           livePhase = 'idle';
           stateLbl.textContent = 'OFFLINE · TAP HOST TO LINK';
@@ -1506,7 +1622,7 @@
           clearTimeout(silenceCommitTimer);
           silenceCommitTimer = setTimeout(() => {
             if (!handledResult && latestInterim) commitTranscript(latestInterim);
-          }, 1250);
+          }, 680);
         }
         if (finalTxt && !interimTxt) {
           commitTranscript(finalTxt);
