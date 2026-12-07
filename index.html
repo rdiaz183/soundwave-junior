@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#05070d" />
+  <meta name="theme-color" content="#03050c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
@@ -11,15 +11,16 @@
   <link rel="icon" href="./decepticon-logo.png" />
   <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <title>SOUNDWAVE JUNIOR — Phone & TV Companion</title>
+  <title>SOUNDWAVE — Mobile &amp; TV Core</title>
   <style>
     :root {
-      --bg: #05070d;
+      --bg: #03050c;
       --orb: #ff5733;
       --accent: #38bdf8;
-      --card: rgba(15, 21, 34, 0.78);
-      --glass: rgba(255, 255, 255, 0.055);
-      --border: rgba(255, 255, 255, 0.11);
+      --violet: #8b5cf6;
+      --glass: rgba(12, 18, 32, 0.62);
+      --glass-strong: rgba(10, 15, 28, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
       --text: #f8fafc;
       --muted: #94a3b8;
       --ok: #34d399;
@@ -28,165 +29,257 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       height: 100%; width: 100%;
-      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.14), var(--bg) 52%);
+      background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
     }
+    /* Animated Matrix Starfield + Deep Cyber Nebula Layer */
+    #starCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .nebula {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--orb) 18%, transparent) 0%, transparent 48%),
+        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.14) 0%, transparent 45%);
+      animation: nebulaDrift 14s ease-in-out infinite alternate;
+    }
+    @keyframes nebulaDrift {
+      0% { opacity: 0.78; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.06); }
+    }
+
+    /* Ultra-Clean 3-Row Full-Bleed Layout: Minimal Top Bar | Open Center Core Stage | Minimal Floating Mic/Chat Dock */
     .app {
+      position: relative; z-index: 2;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto 1fr auto auto;
-      width: 100%; height: 100dvh; max-width: 1120px; margin: 0 auto;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      width: 100%; height: 100dvh; max-width: 960px; margin: 0 auto;
       padding: max(env(safe-area-inset-top, 10px), 10px) 12px max(env(safe-area-inset-bottom, 12px), 12px);
       gap: 10px;
-      overflow-x: hidden;
+      overflow: hidden;
     }
     .app > * { min-width: 0; max-width: 100%; }
-    @media (min-width: 900px) {
-      .app {
-        grid-template-columns: 340px minmax(0, 1fr);
-        grid-template-rows: auto 1fr auto auto;
-        gap: 16px; padding: 20px 28px;
-      }
-      header { grid-column: 1 / -1; }
-      .orb-stage { grid-row: 2 / 5; justify-content: center; }
-      .feed { grid-column: 2; grid-row: 2; }
-      .chips-row { grid-column: 2; grid-row: 3; }
-      .dock { grid-column: 2; grid-row: 4; }
-    }
-    @media (min-width: 1400px) {
-      body { font-size: 19px; }
-      .orb-btn { width: 200px !important; height: 200px !important; }
-    }
-    /* Spatial Glass Top Bar */
+
+    /* Minimal Floating Spatial Glass Top Bar */
     header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 10px; gap: 6px;
-      background: var(--card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border); border-radius: 18px;
-    }
-    .brand { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
-    .brand img { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--orb) 75%, transparent)); }
-    .brand h1 { font-size: 12.5px; letter-spacing: 0.11em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hdr-actions { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
-    .hdr-btn {
-      min-height: 36px; padding: 0 9px;
-      background: var(--glass); color: var(--text);
+      padding: 6px 10px; gap: 6px;
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
       border: 1px solid var(--border); border-radius: 999px;
-      font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; padding-left: 2px; }
+    .brand img { width: 24px; height: 24px; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--orb) 80%, transparent)); }
+    .brand h1 { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; white-space: nowrap; }
+    .hdr-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .hdr-btn {
+      min-height: 32px; padding: 0 7px;
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .hdr-btn:active { background: rgba(255,255,255,0.14); }
-    .hdr-btn.kids { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .hdr-btn:active { background: rgba(255, 255, 255, 0.16); }
+    .hdr-btn.kids { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
     .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
-      padding: 6px 10px; border-radius: 999px;
-      border: 1px solid var(--border); color: var(--ok);
-      background: rgba(16, 185, 129, 0.1); white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+      padding: 6px 9px; border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.32); color: var(--ok);
+      background: rgba(16, 185, 129, 0.12); white-space: nowrap;
     }
-    .pill.offline { color: var(--warn); background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.35); }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .pill.offline { color: var(--warn); background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.35); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
     .install-cta {
-      min-height: 36px; padding: 0 13px; border-radius: 999px; border: none;
+      min-height: 34px; padding: 0 11px; border-radius: 999px; border: none;
       background: linear-gradient(135deg, #38bdf8, #8b5cf6);
-      color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+      color: #fff; font-size: 10px; font-weight: 700; cursor: pointer;
     }
 
-    /* Tactile Core Orb Stage */
-    .orb-stage {
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 10px 12px;
-      background: var(--card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border); border-radius: 22px;
+    /* Center Stage: ONLY Pulsing Soundwave Core (or Active Media/Video/Game Overlay on Demand) */
+    .stage {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; height: 100%; min-height: 0; overflow: hidden;
+      gap: 14px;
     }
-    .orb-btn {
-      width: 108px; height: 108px; border-radius: 50%;
-      border: 2px solid color-mix(in srgb, var(--orb) 80%, #fff 20%);
-      background: radial-gradient(circle at 36% 32%, var(--orb), #070b18 80%);
-      box-shadow: 0 0 36px color-mix(in srgb, var(--orb) 48%, transparent), inset 0 0 22px rgba(255,255,255,0.22);
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    .core-wrap {
+      position: relative;
+      width: 240px; height: 240px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: none; background: transparent;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .orb-btn img { width: 46px; height: 46px; opacity: 0.96; pointer-events: none; }
-    .orb-btn.listening { transform: scale(1.07); animation: pulse 1.1s infinite ease-in-out; }
-    @keyframes pulse { 0%, 100% { box-shadow: 0 0 32px var(--orb); } 50% { box-shadow: 0 0 64px var(--orb); } }
-    .state-lbl { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; font-weight: 600; text-align: center; }
+    .core-wrap:active { transform: scale(0.96); }
+    .core-wrap.listening { transform: scale(1.06); }
+    #coreCanvas {
+      position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none;
+    }
+    .core-orb {
+      position: relative; z-index: 2;
+      width: 122px; height: 122px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--orb) 90%, #fff 10%), #090d1e 82%);
+      border: 1.5px solid color-mix(in srgb, var(--orb) 75%, #fff 25%);
+      box-shadow:
+        0 0 42px color-mix(in srgb, var(--orb) 55%, transparent),
+        0 0 90px color-mix(in srgb, var(--violet) 32%, transparent),
+        inset 0 0 24px rgba(255, 255, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      animation: coreBreath 3.2s ease-in-out infinite;
+    }
+    .core-wrap.listening .core-orb { animation: coreSurge 0.9s ease-in-out infinite; }
+    .core-wrap.thinking .core-orb { animation: coreSurge 1.2s ease-in-out infinite; }
+    @keyframes coreBreath {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 38px color-mix(in srgb, var(--orb) 50%, transparent), inset 0 0 22px rgba(255,255,255,0.2); }
+      50% { transform: scale(1.055); box-shadow: 0 0 68px color-mix(in srgb, var(--orb) 78%, transparent), 0 0 110px rgba(139,92,246,0.38), inset 0 0 28px rgba(255,255,255,0.28); }
+    }
+    @keyframes coreSurge {
+      0%, 100% { transform: scale(1.03); box-shadow: 0 0 46px var(--orb), 0 0 90px var(--accent); }
+      50% { transform: scale(1.11); box-shadow: 0 0 78px var(--orb), 0 0 130px var(--accent); }
+    }
+    .core-orb img {
+      width: 56px; height: 56px; object-fit: contain; pointer-events: none;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.45));
+    }
+    .state-lbl {
+      font-size: 11px; letter-spacing: 0.22em; color: rgba(226, 232, 240, 0.78);
+      text-transform: uppercase; font-weight: 600; text-align: center;
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    }
 
-    /* Smooth Frosted Chat Feed */
-    .feed {
-      overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-      padding: 4px 2px; scroll-behavior: smooth;
+    /* Subtle Floating Reply Caption (only appears when Soundwave answers; cleanly dismissible) */
+    #replyToast {
+      display: none;
+      width: 100%; max-width: 560px; max-height: 28dvh;
+      overflow-y: auto;
+      padding: 12px 14px; border-radius: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      font-size: 14px; line-height: 1.46; color: var(--text);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      position: relative;
     }
+    #replyToast .close-x {
+      position: sticky; top: 0; float: right; margin-left: 8px;
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08); color: var(--muted);
+      font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    #replyText { white-space: pre-wrap; word-break: break-word; }
+
+    /* Center Dynamic Media / Video / Coloring Page / Game Stage Overlay */
+    #mediaStage {
+      display: none;
+      position: absolute; inset: 4px; z-index: 15;
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px) saturate(140%); -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      padding: 12px;
+      flex-direction: column; gap: 10px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+    #mediaStage.open { display: flex; }
+    .media-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .media-title {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .media-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    }
+    .media-body img {
+      max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain;
+      background: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+    .media-body video, .media-body iframe {
+      width: 100%; height: 100%; min-height: 280px; border: none; border-radius: 14px; background: #000;
+    }
+    .media-actions {
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    .media-btn {
+      min-height: 40px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
+      color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .media-btn.primary {
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none; color: #fff;
+    }
+
+    /* Slide-Up Chat Log Sheet (hidden by default so center stays 100% clutter-free) */
+    #logDrawer {
+      display: none; position: fixed; inset: 0; z-index: 40;
+      background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px);
+      align-items: flex-end; justify-content: center; padding: 12px;
+    }
+    #logDrawer.open { display: flex; }
+    .log-sheet {
+      width: 100%; max-width: 640px; max-height: 76dvh;
+      background: #0a101e; border: 1px solid var(--border); border-radius: 22px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .feed { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
     .msg {
-      max-width: 88%; padding: 12px 15px; border-radius: 18px;
-      font-size: 15px; line-height: 1.48;
-      border: 1px solid var(--border); background: var(--card);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      max-width: 88%; padding: 10px 13px; border-radius: 16px;
+      font-size: 14px; line-height: 1.44;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
       white-space: pre-wrap; word-break: break-word;
     }
-    .msg.user {
-      align-self: flex-end; border-bottom-right-radius: 6px;
-      background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.32);
-    }
-    .msg.ai {
-      align-self: flex-start; border-bottom-left-radius: 6px;
-      border-color: rgba(255, 255, 255, 0.12);
-    }
+    .msg.user { align-self: flex-end; background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.35); }
+    .msg.ai { align-self: flex-start; }
 
-    /* Thumb-Zone Quick Suggestion & Cassette Chips (44px+ Touch Targets) */
-    .chips-row {
-      display: flex; gap: 8px; overflow-x: auto; padding: 2px 0;
-      scrollbar-width: none;
-    }
-    .chips-row::-webkit-scrollbar { display: none; }
-    .chip-btn {
-      min-height: 44px; padding: 0 14px; flex-shrink: 0;
-      background: var(--card); color: var(--text);
-      border: 1px solid var(--border); border-radius: 999px;
-      font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .chip-btn:active { background: rgba(255,255,255,0.14); border-color: var(--accent); }
-
-    /* Bottom Thumb-Zone Command Dock (48px+ Touch Targets) */
+    /* Minimal Floating Voice + Chat Dock */
     .dock {
       display: flex; gap: 6px; align-items: center;
-      padding: 6px; border-radius: 20px;
-      background: var(--card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: 6px; border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
       border: 1px solid var(--border);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .dock input {
-      flex: 1; min-width: 0; min-height: 46px; background: transparent; color: var(--text);
+      flex: 1; min-width: 0; min-height: 44px; background: transparent; color: var(--text);
       border: none; padding: 0 10px; font-size: 15px; outline: none;
     }
     .dock input::placeholder { color: var(--muted); }
     .dock button {
-      flex-shrink: 0; min-height: 46px; min-width: 48px; border-radius: 14px; border: none;
+      flex-shrink: 0; min-height: 44px; min-width: 48px; border-radius: 999px; border: none;
       background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff;
-      padding: 0 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+      padding: 0 15px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
     }
     .dock .mic-btn {
-      background: var(--glass); color: var(--accent);
-      border: 1px solid var(--border); padding: 0 14px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35); padding: 0 13px;
     }
 
     /* Modals */
     #hostModal { display: none; position: fixed; inset: 0; z-index: 998; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); align-items: center; justify-content: center; padding: 20px; }
     .modal-card { width: 100%; max-width: 420px; background: #0c1220; border: 1px solid var(--border); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
     .modal-card input { width: 100%; min-height: 46px; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-family: monospace; font-size: 13px; }
-    .update-banner { display: none; font-size: 11px; text-align: center; padding: 6px 10px; border-radius: 10px; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.4); color: #e0f2fe; }
+    .update-banner { display: none; font-size: 11px; text-align: center; padding: 5px 12px; border-radius: 999px; background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.45); color: #e0f2fe; }
   </style>
 </head>
 <body>
-  <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#05070d;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
+  <canvas id="starCanvas"></canvas>
+  <div class="nebula"></div>
+
+  <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#03050c;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
     <img src="./decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.22em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
     <p style="color:#94a3b8;font-size:14px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to link to your home PC Soundwave OS.</p>
@@ -207,6 +300,18 @@
     </div>
   </div>
 
+  <div id="logDrawer" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="log-sheet">
+      <div class="media-hdr">
+        <span class="media-title">LIVE CHAT HISTORY</span>
+        <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open')">Close</button>
+      </div>
+      <div id="feed" class="feed">
+        <div class="msg ai">Soundwave online. Ask by voice or text for pictures, coloring pages, videos, games, 3D models, or any PC command.</div>
+      </div>
+    </div>
+  </div>
+
   <div class="app">
     <header>
       <div class="brand">
@@ -215,31 +320,38 @@
       </div>
       <div class="hdr-actions">
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
+        <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open')" title="Chat History">LOG</button>
         <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
         <button class="hdr-btn" onclick="openHostModal()">HOST</button>
         <span id="connPill" class="pill"><span class="dot"></span><span id="connText">LINKING</span></span>
       </div>
     </header>
 
-    <section class="orb-stage">
-      <button id="orbBtn" class="orb-btn" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
-        <img src="./decepticon-logo.png" alt="Core" />
+    <main class="stage">
+      <button id="orbBtn" class="core-wrap" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
+        <canvas id="coreCanvas" width="240" height="240"></canvas>
+        <div class="core-orb">
+          <img src="./decepticon-logo.png" alt="Soundwave Core" />
+        </div>
       </button>
-      <div id="stateLbl" class="state-lbl">STANDBY · TAP ORB TO SPEAK</div>
-      <div id="updateBanner" class="update-banner">Updating Soundwave Junior automatically...</div>
-    </section>
+      <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE TO SPEAK</div>
+      <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
 
-    <main id="feed" class="feed">
-      <div class="msg ai">Soundwave Junior online. Tap the orb to speak, pick a quick action below, or tap HOST to link your Home PC from anywhere.</div>
+      <div id="replyToast">
+        <button class="close-x" onclick="document.getElementById('replyToast').style.display='none'" aria-label="Close reply">&times;</button>
+        <div id="replyText"></div>
+      </div>
+
+      <!-- Full Center Asset / Media / Video / Coloring Page / Playable Game Stage -->
+      <div id="mediaStage">
+        <div class="media-hdr">
+          <span id="mediaTitle" class="media-title">SOUNDWAVE ASSET</span>
+          <button class="hdr-btn" onclick="closeMediaStage()">Close &times;</button>
+        </div>
+        <div id="mediaBody" class="media-body"></div>
+        <div id="mediaActions" class="media-actions"></div>
+      </div>
     </main>
-
-    <div class="chips-row" aria-label="Quick Actions">
-      <button class="chip-btn" onclick="sendDirective('Make a Donald Duck coloring page for my kids')">🎨 Coloring Page</button>
-      <button class="chip-btn" onclick="sendDirective('I want a Sonic running game')">🎮 Kids Game</button>
-      <button class="chip-btn" onclick="sendDirective('Laserbeak, eject. Scan my screen.')">🦅 Laserbeak</button>
-      <button class="chip-btn" onclick="sendDirective('Ravage, eject. Audit my code.')">🐆 Ravage</button>
-      <button class="chip-btn" onclick="sendDirective('Rumble, eject. Check disk space and vault.')">🔊 Rumble</button>
-    </div>
 
     <form id="cmdForm" class="dock">
       <button type="button" id="micBtn" class="mic-btn" aria-label="Voice Microphone">MIC</button>
@@ -249,6 +361,100 @@
   </div>
 
   <script>
+    // 1. Live Starfield Background + Holographic Pulsing Soundwave Core Rings
+    (function initVisuals() {
+      const sc = document.getElementById('starCanvas');
+      const sctx = sc.getContext('2d');
+      let stars = [];
+      function resizeStars() {
+        sc.width = window.innerWidth;
+        sc.height = window.innerHeight;
+        stars = Array.from({ length: 85 }, () => ({
+          x: Math.random() * sc.width,
+          y: Math.random() * sc.height,
+          r: Math.random() * 1.4 + 0.3,
+          a: Math.random(),
+          s: (Math.random() * 0.015 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+          vy: Math.random() * 0.14 + 0.03
+        }));
+      }
+      resizeStars();
+      window.addEventListener('resize', resizeStars);
+
+      const cc = document.getElementById('coreCanvas');
+      const cctx = cc.getContext('2d');
+      let t = 0;
+
+      function frame() {
+        requestAnimationFrame(frame);
+        // Draw drifting starfield
+        sctx.clearRect(0, 0, sc.width, sc.height);
+        for (const st of stars) {
+          st.a += st.s;
+          if (st.a > 0.9 || st.a < 0.15) st.s *= -1;
+          st.y -= st.vy;
+          if (st.y < -2) { st.y = sc.height + 2; st.x = Math.random() * sc.width; }
+          sctx.fillStyle = `rgba(186, 230, 253, ${st.a.toFixed(2)})`;
+          sctx.beginPath();
+          sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          sctx.fill();
+        }
+
+        // Draw animated pulsing Soundwave Core orbital arcs & frequency ticks
+        const orbWrap = document.getElementById('orbBtn');
+        const active = orbWrap.classList.contains('listening') || orbWrap.classList.contains('thinking');
+        t += active ? 0.05 : 0.018;
+        const orbCol = getComputedStyle(document.documentElement).getPropertyValue('--orb').trim() || '#ff5733';
+        const accCol = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
+
+        cctx.clearRect(0, 0, 240, 240);
+        cctx.save();
+        cctx.translate(120, 120);
+
+        // Outer rotating segmented orbital ring
+        cctx.save();
+        cctx.rotate(t * 0.45);
+        cctx.strokeStyle = accCol;
+        cctx.globalAlpha = active ? 0.85 : 0.52;
+        cctx.lineWidth = 1.8;
+        for (let i = 0; i < 6; i++) {
+          cctx.beginPath();
+          cctx.arc(0, 0, 108, (i * Math.PI) / 3 + 0.16, ((i + 1) * Math.PI) / 3 - 0.16);
+          cctx.stroke();
+        }
+        cctx.restore();
+
+        // Counter-rotating audio equalizer ticks
+        cctx.save();
+        cctx.rotate(-t * 0.65);
+        for (let i = 0; i < 48; i++) {
+          const ang = (i / 48) * Math.PI * 2;
+          const wave = Math.abs(Math.sin(t * (active ? 5.5 : 2.1) + i * 0.55));
+          const r1 = 80;
+          const r2 = 85 + wave * (active ? 18 : 8);
+          cctx.strokeStyle = i % 2 === 0 ? orbCol : accCol;
+          cctx.globalAlpha = active ? 0.9 : 0.62;
+          cctx.lineWidth = 2;
+          cctx.beginPath();
+          cctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          cctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+          cctx.stroke();
+        }
+        cctx.restore();
+
+        // Subtle inner halo ring
+        cctx.strokeStyle = orbCol;
+        cctx.globalAlpha = 0.4;
+        cctx.lineWidth = 1.2;
+        cctx.beginPath();
+        cctx.arc(0, 0, 72 + Math.sin(t * 2.5) * (active ? 4 : 2), 0, Math.PI * 2);
+        cctx.stroke();
+        cctx.restore();
+      }
+      frame();
+    })();
+
+    // 2. Host Linking, Auth & Automatic Over-The-Air Updates
     const params = new URLSearchParams(location.search);
     const isCapacitor = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port);
     const isHostedOnPc = !location.hostname.endsWith('github.io') && !isCapacitor;
@@ -257,7 +463,12 @@
     if (params.get('host')) localStorage.setItem('sw_api_base', apiBase);
     if (token) localStorage.setItem('sw_mobile_token', token);
 
-    const api = (path) => (apiBase ? apiBase.replace(/\/$/, '') : '') + path;
+    const api = (path) => {
+      if (!path) return '';
+      if (/^https?:\/\//i.test(path)) return path;
+      return (apiBase ? apiBase.replace(/\/$/, '') : '') + (path.startsWith('/') ? path : '/' + path);
+    };
+
     const feed = document.getElementById('feed');
     const input = document.getElementById('cmdInput');
     const orbBtn = document.getElementById('orbBtn');
@@ -267,6 +478,12 @@
     const authGate = document.getElementById('authGate');
     const authErr = document.getElementById('authErr');
     const updateBanner = document.getElementById('updateBanner');
+    const replyToast = document.getElementById('replyToast');
+    const replyText = document.getElementById('replyText');
+    const mediaStage = document.getElementById('mediaStage');
+    const mediaTitle = document.getElementById('mediaTitle');
+    const mediaBody = document.getElementById('mediaBody');
+    const mediaActions = document.getElementById('mediaActions');
 
     function setConnState(label, offline) {
       connText.textContent = label;
@@ -285,6 +502,93 @@
       localStorage.setItem('sw_mobile_token', token);
       document.getElementById('hostModal').style.display = 'none';
       syncWithHomePc();
+    }
+
+    function closeMediaStage() {
+      mediaStage.classList.remove('open');
+      mediaBody.innerHTML = '';
+      mediaActions.innerHTML = '';
+    }
+
+    function showMediaInCenter(mediaList) {
+      if (!Array.isArray(mediaList) || !mediaList.length) return;
+      const item = mediaList[0];
+      const kind = (item.kind || 'image').toLowerCase();
+      const title = item.title || item.filename || 'Soundwave Creation';
+      const resolvedUrl = api(item.url || '');
+      mediaTitle.textContent = title.toUpperCase();
+      mediaBody.innerHTML = '';
+      mediaActions.innerHTML = '';
+
+      if (kind === 'youtube' && (item.video_id || item.embed_url || resolvedUrl)) {
+        const vid = item.video_id || '';
+        const src = item.embed_url || (vid ? `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1` : resolvedUrl);
+        const ifr = document.createElement('iframe');
+        ifr.src = src;
+        ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        ifr.allowFullscreen = true;
+        mediaBody.appendChild(ifr);
+      } else if (kind === 'video') {
+        const v = document.createElement('video');
+        v.src = resolvedUrl;
+        v.controls = true;
+        v.autoplay = true;
+        v.playsInline = true;
+        mediaBody.appendChild(v);
+        const dl = document.createElement('a');
+        dl.className = 'media-btn';
+        dl.href = resolvedUrl;
+        dl.download = item.filename || 'soundwave_video.mp4';
+        dl.target = '_blank';
+        dl.textContent = 'Save Video';
+        mediaActions.appendChild(dl);
+      } else if (kind === 'game') {
+        const ifr = document.createElement('iframe');
+        ifr.src = resolvedUrl;
+        ifr.allow = 'autoplay; fullscreen';
+        mediaBody.appendChild(ifr);
+        const openBtn = document.createElement('a');
+        openBtn.className = 'media-btn primary';
+        openBtn.href = resolvedUrl;
+        openBtn.target = '_blank';
+        openBtn.textContent = 'Full Screen';
+        mediaActions.appendChild(openBtn);
+      } else if (kind === 'file' || kind === '3d' || kind === 'project') {
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:18px;text-align:center;color:#e2e8f0;font-size:14px;line-height:1.5;';
+        card.innerHTML = `<div style="font-size:28px;margin-bottom:8px;">📦</div><div style="font-weight:700;margin-bottom:6px;">${title}</div><div style="font-family:monospace;font-size:12px;color:#94a3b8;word-break:break-all;">${item.path || resolvedUrl || 'Saved in Soundwave_Generated on your PC'}</div>`;
+        mediaBody.appendChild(card);
+        if (resolvedUrl) {
+          const openBtn = document.createElement('a');
+          openBtn.className = 'media-btn primary';
+          openBtn.href = resolvedUrl;
+          openBtn.target = '_blank';
+          openBtn.textContent = 'Open / Download';
+          mediaActions.appendChild(openBtn);
+        }
+      } else {
+        // Generated picture / coloring page
+        const img = document.createElement('img');
+        img.src = resolvedUrl;
+        img.alt = title;
+        mediaBody.appendChild(img);
+
+        const printBtn = document.createElement('button');
+        printBtn.className = 'media-btn primary';
+        printBtn.textContent = 'Print on Home PC';
+        printBtn.onclick = () => sendDirective('Print ' + (item.filename || 'latest'));
+        mediaActions.appendChild(printBtn);
+
+        const dl = document.createElement('a');
+        dl.className = 'media-btn';
+        dl.href = resolvedUrl;
+        dl.download = item.filename || 'soundwave_image.png';
+        dl.target = '_blank';
+        dl.textContent = 'Save Image';
+        mediaActions.appendChild(dl);
+      }
+
+      mediaStage.classList.add('open');
     }
 
     window.onGoogleSignIn = async (response) => {
@@ -307,7 +611,6 @@
       } catch (e) { authErr.textContent = 'Host unreachable: ' + e; }
     };
 
-    // Automatic Live Phone Over-The-Air Update Checker (runs on boot, focus & every 60s)
     async function checkLiveAutoUpdate() {
       const urls = [api('/mobile/version.json')];
       if (!isHostedOnPc) urls.push('./version.json?t=' + Date.now());
@@ -404,6 +707,7 @@
       const clean = (text || '').trim();
       if (!clean) return;
       appendMsg(clean, 'user');
+      orbBtn.classList.add('thinking');
       stateLbl.textContent = 'PROCESSING ON HOME PC...';
       try {
         const res = await fetch(api('/api/chat'), {
@@ -413,27 +717,54 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          appendMsg(data.detail || data.error || ('Host returned HTTP ' + res.status), 'ai');
+          const err = data.detail || data.error || ('Host returned HTTP ' + res.status);
+          appendMsg(err, 'ai');
+          replyText.textContent = err;
+          replyToast.style.display = 'block';
           setConnState('AUTH REQ', true);
           return;
         }
         const reply = data.reply || data.error || 'Acknowledged.';
         appendMsg(reply, 'ai');
         speakBrowser(reply);
-        const recs = data.receipts || [];
-        for (const rc of recs) {
-          const u = rc && (rc.url || (rc.browser_receipt && rc.browser_receipt.url));
-          if (u && /^https?:\/\//i.test(u)) {
-            window.open(u, '_blank');
-            break;
+
+        // Render ANY generated image, coloring page, video, YouTube embed, or playable game directly in the center stage!
+        let mediaList = Array.isArray(data.media) ? data.media : [];
+        if (!mediaList.length && Array.isArray(data.receipts)) {
+          for (const rc of data.receipts) {
+            if (rc && Array.isArray(rc.media) && rc.media.length) {
+              mediaList = rc.media;
+              break;
+            }
+          }
+        }
+        if (mediaList.length) {
+          // Show ONLY the actual generated image/video/game cleanly in the center (no redundant text box!)
+          replyToast.style.display = 'none';
+          showMediaInCenter(mediaList);
+        } else {
+          replyText.textContent = reply;
+          replyToast.style.display = 'block';
+          // If home PC returned an external deep-link URL action, open it natively on the phone too
+          const recs = data.receipts || [];
+          for (const rc of recs) {
+            const u = rc && (rc.url || (rc.browser_receipt && rc.browser_receipt.url));
+            if (u && /^https?:\/\//i.test(u)) {
+              window.open(u, '_blank');
+              break;
+            }
           }
         }
         setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
       } catch {
-        appendMsg('Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your Home Wi-Fi IP or Anywhere Tunnel URL.', 'ai');
+        const msg = 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your Home Wi-Fi IP or Anywhere Tunnel URL.';
+        appendMsg(msg, 'ai');
+        replyText.textContent = msg;
+        replyToast.style.display = 'block';
         setConnState('OFFLINE', true);
       } finally {
-        stateLbl.textContent = 'STANDBY · TAP ORB TO SPEAK';
+        orbBtn.classList.remove('thinking');
+        stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK';
       }
     }
 
@@ -452,7 +783,7 @@
       rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
       orbBtn.classList.add('listening'); stateLbl.textContent = 'LISTENING...';
       rec.onresult = (e) => { orbBtn.classList.remove('listening'); const h = e.results[0][0].transcript; rec = null; sendDirective(h); };
-      rec.onerror = () => { orbBtn.classList.remove('listening'); stateLbl.textContent = 'STANDBY · TAP ORB TO SPEAK'; rec = null; };
+      rec.onerror = () => { orbBtn.classList.remove('listening'); stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK'; rec = null; };
       rec.onend = () => { orbBtn.classList.remove('listening'); rec = null; };
       rec.start();
     }
