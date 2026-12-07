@@ -259,6 +259,12 @@
       border: 1px solid rgba(56, 189, 248, 0.35); padding: 0 13px;
     }
 
+    .dock .mic-btn.live-on {
+      background: rgba(16, 185, 129, 0.24); color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.7);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
     /* Modals */
     #hostModal { display: none; position: fixed; inset: 0; z-index: 998; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); align-items: center; justify-content: center; padding: 20px; }
     .modal-card { width: 100%; max-width: 420px; background: #0c1220; border: 1px solid var(--border); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -344,8 +350,8 @@
 
     <form id="cmdForm" class="dock">
       <input id="refFileInput" type="file" accept="image/*" style="display:none;" />
-      <button type="button" id="refImgBtn" class="mic-btn" style="min-width:42px;padding:0 11px;" title="Upload Reference Image to Replicate Verbatim" aria-label="Upload Reference Image">+</button>
-      <button type="button" id="micBtn" class="mic-btn" aria-label="Voice Microphone">MIC</button>
+      <button type="button" id="refImgBtn" class="mic-btn" style="min-width:40px;padding:0 10px;" title="Upload Reference Image to Replicate Verbatim" aria-label="Upload Reference Image">+</button>
+      <button type="button" id="micBtn" class="mic-btn" aria-label="Toggle Continuous Live Talk">LIVE</button>
       <input id="cmdInput" type="text" placeholder="Ask Soundwave anything..." autocomplete="off" />
       <button type="submit">SEND</button>
     </form>
@@ -820,14 +826,17 @@
       feed.scrollTop = feed.scrollHeight;
     }
 
-    function speakBrowser(text) {
+    let liveTalkOn = false;
+    function speakBrowser(text, onDone) {
       try {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.slice(0, 320));
+        const u = new SpeechSynthesisUtterance(text.slice(0, 360));
         u.pitch = 0.72; u.rate = 0.96;
+        u.onend = () => { if (onDone) onDone(); };
+        u.onerror = () => { if (onDone) onDone(); };
         window.speechSynthesis.speak(u);
-      } catch {}
+      } catch { if (onDone) onDone(); }
     }
 
     let userProfile = localStorage.getItem('sw_profile') || 'Adults';
@@ -867,7 +876,9 @@
         }
         const reply = data.reply || data.error || 'Acknowledged.';
         appendMsg(reply, 'ai');
-        speakBrowser(reply);
+        speakBrowser(reply, () => {
+          if (liveTalkOn) setTimeout(() => listenOnce(), 350);
+        });
 
         // Render ANY generated image, coloring page, video, YouTube embed, or playable game directly in the center stage!
         let mediaList = Array.isArray(data.media) ? data.media : [];
@@ -916,20 +927,63 @@
     });
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById('micBtn');
     let rec = null;
-    function startVoice() {
-      if (!SpeechRec) { input.focus(); return; }
-      if (rec) { try { rec.stop(); } catch {} rec = null; return; }
+
+    function stopLiveTalk() {
+      liveTalkOn = false;
+      micBtn.classList.remove('live-on');
+      micBtn.textContent = 'LIVE';
+      orbBtn.classList.remove('listening');
+      if (rec) { try { rec.stop(); } catch {} rec = null; }
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
+    }
+
+    function listenOnce() {
+      if (!SpeechRec) { input.focus(); stopLiveTalk(); return; }
+      if (rec) { try { rec.stop(); } catch {} rec = null; }
       rec = new SpeechRec();
       rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
-      orbBtn.classList.add('listening'); stateLbl.textContent = 'LISTENING...';
-      rec.onresult = (e) => { orbBtn.classList.remove('listening'); const h = e.results[0][0].transcript; rec = null; sendDirective(h); };
-      rec.onerror = () => { orbBtn.classList.remove('listening'); stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK'; rec = null; };
+      orbBtn.classList.add('listening');
+      stateLbl.textContent = liveTalkOn ? 'LIVE TALK · LISTENING...' : 'LISTENING...';
+      rec.onresult = (e) => {
+        orbBtn.classList.remove('listening');
+        const h = e.results[0][0].transcript;
+        rec = null;
+        if (/^(?:stop|end|cancel)\s+(?:live\s+)?(?:talk|voice|listening)$/i.test((h || '').trim())) {
+          stopLiveTalk();
+          return;
+        }
+        sendDirective(h);
+      };
+      rec.onerror = (ev) => {
+        orbBtn.classList.remove('listening');
+        rec = null;
+        if (liveTalkOn && ev && (ev.error === 'no-speech' || ev.error === 'aborted')) {
+          setTimeout(() => { if (liveTalkOn) listenOnce(); }, 500);
+        } else {
+          stopLiveTalk();
+        }
+      };
       rec.onend = () => { orbBtn.classList.remove('listening'); rec = null; };
-      rec.start();
+      try { rec.start(); } catch { stopLiveTalk(); }
     }
-    orbBtn.addEventListener('click', startVoice);
-    document.getElementById('micBtn').addEventListener('click', startVoice);
+
+    function toggleLiveTalk() {
+      if (!SpeechRec) { input.focus(); return; }
+      if (liveTalkOn || rec) {
+        stopLiveTalk();
+        return;
+      }
+      liveTalkOn = true;
+      micBtn.classList.add('live-on');
+      micBtn.textContent = 'ON';
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      listenOnce();
+    }
+    orbBtn.addEventListener('click', toggleLiveTalk);
+    micBtn.addEventListener('click', toggleLiveTalk);
 
     // Reference Image Upload -> Verbatim Replication & Live 3D Studio Sync
     const refInput = document.getElementById('refFileInput');
