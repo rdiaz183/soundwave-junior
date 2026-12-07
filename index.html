@@ -28,6 +28,9 @@
       --warn: #fb7185;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    button, a, select, input { touch-action: manipulation; }
+    button, .core-wrap, header { user-select: none; -webkit-user-select: none; }
+    .feed, .media-body, #replyToast { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     html, body {
       height: 100%; width: 100%;
       background: var(--bg);
@@ -76,14 +79,14 @@
     .brand h1 { font-size: 10px; letter-spacing: 0.05em; font-weight: 700; white-space: nowrap; }
     .hdr-actions { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
     .hdr-btn {
-      min-height: 30px; padding: 0 6px;
+      min-height: 36px; min-width: 36px; padding: 0 7px;
       background: rgba(255, 255, 255, 0.06); color: var(--text);
       border: 1px solid var(--border); border-radius: 999px;
-      font-size: 9px; font-weight: 600; letter-spacing: 0.03em;
+      font-size: 9.5px; font-weight: 600; letter-spacing: 0.03em;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .hdr-btn:active { background: rgba(255, 255, 255, 0.16); }
+    .hdr-btn:active { background: rgba(255, 255, 255, 0.2); transform: scale(0.95); }
     .hdr-btn.kids { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
@@ -228,11 +231,12 @@
       display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
     }
     .media-btn {
-      min-height: 40px; padding: 0 14px; border-radius: 999px;
+      min-height: 46px; padding: 0 16px; border-radius: 999px;
       border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08);
-      color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none;
+      color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none;
       display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
     }
+    .media-btn:active { transform: scale(0.96); }
     .media-btn.primary {
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none; color: #fff;
     }
@@ -269,15 +273,17 @@
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .dock input {
-      flex: 1; min-width: 0; min-height: 44px; background: transparent; color: var(--text);
-      border: none; padding: 0 10px; font-size: 15px; outline: none;
+      flex: 1; min-width: 0; min-height: 48px; background: transparent; color: var(--text);
+      border: none; padding: 0 10px; font-size: 16px; outline: none;
     }
     .dock input::placeholder { color: var(--muted); }
     .dock button {
-      flex-shrink: 0; min-height: 44px; min-width: 48px; border-radius: 999px; border: none;
+      flex-shrink: 0; min-height: 48px; min-width: 50px; border-radius: 999px; border: none;
       background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff;
       padding: 0 15px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
+      transition: transform 0.1s ease;
     }
+    .dock button:active { transform: scale(0.94); }
     .dock .mic-btn {
       background: rgba(56, 189, 248, 0.14); color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35); padding: 0 13px;
@@ -373,7 +379,7 @@
     <header>
       <div class="brand">
         <img src="./decepticon-logo.png" alt="Soundwave" />
-        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.16</span></h1>
+        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.17</span></h1>
       </div>
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Gemini-Style Studio or Device Voice">ORION</button>
