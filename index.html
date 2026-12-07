@@ -319,11 +319,11 @@
 
   <div id="voiceModal" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">PHONE VOICE (GOOGLE TTS)</h3>
-      <p style="font-size:13px;color:var(--muted);">Choose any built-in voice on your phone. Desktop Soundwave OS stays locked to your G1 Soundwave voice.</p>
+      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">DEVICE VOICE (BUILT-IN TTS)</h3>
+      <p style="font-size:13px;color:var(--muted);">Automatically uses the built-in voice synthesizer on any phone, tablet, or TV (Android, iPhone, iPad, Samsung, etc.). Desktop Soundwave OS stays locked to your G1 Soundwave voice.</p>
       <select id="voiceSelect" style="width:100%;min-height:46px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;"></select>
       <div style="display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);">
-        <label style="flex:1;">Pitch <span id="pitchVal">0.92</span><input id="pitchRange" type="range" min="0.5" max="1.5" step="0.02" value="0.92" style="width:100%;min-height:28px;padding:0;" /></label>
+        <label style="flex:1;">Pitch <span id="pitchVal">0.94</span><input id="pitchRange" type="range" min="0.5" max="1.5" step="0.02" value="0.94" style="width:100%;min-height:28px;padding:0;" /></label>
         <label style="flex:1;">Speed <span id="rateVal">1.00</span><input id="rateRange" type="range" min="0.7" max="1.4" step="0.02" value="1.00" style="width:100%;min-height:28px;padding:0;" /></label>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
@@ -879,8 +879,10 @@
       feed.scrollTop = feed.scrollHeight;
     }
 
-    // 3. Built-In Google Phone Voice Engine (Instant Android/iOS SpeechSynthesis — zero network TTS delay!)
+    // 3. Universal Device-Native Voice Engine (Uses each phone/tablet/TV's own built-in TTS synthesizer: Android, iOS/iPadOS, Samsung, etc.)
     const liveCaption = document.getElementById('liveCaption');
+    const isAppleTouchDevice = /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let iosSpeechUnlocked = false;
     let liveTalkOn = false;
     let livePhase = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
     let speakGen = 0;
@@ -888,7 +890,7 @@
     let activeChatCtrl = null;
     let cachedVoices = [];
     let selectedVoiceName = localStorage.getItem('sw_phone_voice') || '';
-    let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch') || '0.92') || 0.92;
+    let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch') || '0.94') || 0.94;
     let voiceRate = parseFloat(localStorage.getItem('sw_phone_rate') || '1.00') || 1.00;
     let speakPulseTimer = 0;
 
@@ -925,11 +927,18 @@
         const exact = voices.find(v => v.name === selectedVoiceName);
         if (exact) return exact;
       }
-      // Prefer crisp Google US English built-in Pixel / Android voices
-      return voices.find(v => /^en[-_]US$/i.test(v.lang) && /google/i.test(v.name) && /male|en-us-x-iom|en-us-x-iol|en-us-x-sfg|network/i.test(v.name))
-        || voices.find(v => /^en[-_]US$/i.test(v.lang) && /google/i.test(v.name))
-        || voices.find(v => /^en[-_](US|GB)$/i.test(v.lang) && v.localService)
-        || voices.find(v => /^en/i.test(v.lang))
+      const userLang = (navigator.language || 'en-US').toLowerCase();
+      const langBase = userLang.split('-')[0];
+      // Universal ranking across ANY phone, tablet, or TV:
+      // 1. High-quality platform-native English voices (Google/Samsung on Android, Siri/Enhanced/Samantha/Daniel on iOS/iPadOS, Natural on Edge/Windows)
+      // 2. Device's own default local voice matching its OS language
+      // 3. Any localService voice -> any matching language voice -> first available device voice
+      return voices.find(v => v.lang.toLowerCase() === userLang && /enhanced|premium|natural|siri|google|samsung/i.test(v.name))
+        || voices.find(v => /^en[-_]US$/i.test(v.lang) && /enhanced|premium|natural|siri|google|samsung|samantha|daniel|alex/i.test(v.name))
+        || voices.find(v => v.default && v.lang.toLowerCase().startsWith(langBase))
+        || voices.find(v => v.localService && v.lang.toLowerCase().startsWith(langBase))
+        || voices.find(v => v.lang.toLowerCase().startsWith(langBase))
+        || voices.find(v => v.default)
         || voices[0];
     }
 
@@ -939,7 +948,7 @@
       sel.innerHTML = '';
       const defOpt = document.createElement('option');
       defOpt.value = '';
-      defOpt.textContent = 'Auto (Best Built-In Google Voice)';
+      defOpt.textContent = 'Auto (This Device\'s Built-In Voice)';
       sel.appendChild(defOpt);
       const enVoices = voices.filter(v => /^en/i.test(v.lang));
       const list = enVoices.length ? enVoices : voices;
@@ -963,28 +972,35 @@
 
     function savePhoneVoicePrefs() {
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
-      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.92;
+      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.94;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
       localStorage.setItem('sw_phone_voice', selectedVoiceName);
       localStorage.setItem('sw_phone_pitch', String(voicePitch));
       localStorage.setItem('sw_phone_rate', String(voiceRate));
       document.getElementById('voiceModal').style.display = 'none';
-      speakBrowser('Soundwave mobile voice locked in.');
+      speakBrowser('Device voice saved and ready.');
     }
 
     function testSelectedPhoneVoice() {
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
-      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.92;
+      voicePitch = parseFloat(document.getElementById('pitchRange').value) || 0.94;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
-      speakBrowser('Soundwave online. Live mobile voice is crystal clear.');
+      speakBrowser('Soundwave online. Using this device built-in voice synthesizer.');
     }
 
     function unlockMobileAudio() {
-      // Warm built-in Google TTS voice list synchronously inside user tap (avoid queueing dummy empty utterance that can stall Android TTS!)
+      // Warm device-native TTS list synchronously inside user tap.
+      // On iPhone/iPad Safari, prime with a silent utterance once; on Android/others avoid dummy utterance so Android TTS never stalls!
       try {
         if ('speechSynthesis' in window) {
           refreshPhoneVoices();
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          if (isAppleTouchDevice && !iosSpeechUnlocked) {
+            iosSpeechUnlocked = true;
+            const u = new SpeechSynthesisUtterance('');
+            u.volume = 0;
+            window.speechSynthesis.speak(u);
+          }
         }
       } catch {}
     }
