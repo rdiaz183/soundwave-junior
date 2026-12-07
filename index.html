@@ -354,6 +354,8 @@
     </main>
 
     <form id="cmdForm" class="dock">
+      <input id="refFileInput" type="file" accept="image/*" style="display:none;" />
+      <button type="button" id="refImgBtn" class="mic-btn" style="min-width:42px;padding:0 11px;" title="Upload Reference Image to Replicate Verbatim" aria-label="Upload Reference Image">+</button>
       <button type="button" id="micBtn" class="mic-btn" aria-label="Voice Microphone">MIC</button>
       <input id="cmdInput" type="text" placeholder="Ask Soundwave anything..." autocomplete="off" />
       <button type="submit">SEND</button>
@@ -510,15 +512,63 @@
       mediaActions.innerHTML = '';
     }
 
+    // Save a local copy to phone CacheStorage (checking free space via StorageManager for videos) + 1-tap Share / Google / Gmail & Save
+    async function cacheMediaLocallyOnPhone(resolvedUrl, filename, title, kind) {
+      try {
+        if (kind === 'video' && navigator.storage && navigator.storage.estimate) {
+          const est = await navigator.storage.estimate();
+          const freeBytes = (est.quota || 0) - (est.usage || 0);
+          if (est.quota && freeBytes < 100 * 1024 * 1024) return; // Skip auto-caching video if phone has < 100 MB free
+        }
+        if ('caches' in window && resolvedUrl) {
+          const c = await caches.open('soundwave-phone-vault');
+          await c.add(resolvedUrl);
+        }
+        const saved = JSON.parse(localStorage.getItem('sw_phone_saved') || '[]');
+        if (!saved.some(x => x.url === resolvedUrl)) {
+          saved.unshift({ url: resolvedUrl, filename, title, kind, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+          localStorage.setItem('sw_phone_saved', JSON.stringify(saved.slice(0, 30)));
+        }
+      } catch {}
+    }
+
+    async function shareOrSaveToPhone(resolvedUrl, filename, title) {
+      try {
+        const res = await fetch(resolvedUrl);
+        const blob = await res.blob();
+        const file = new File([blob], filename || 'soundwave_asset.png', { type: blob.type || 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: title || 'Soundwave Creation', text: 'Created by Soundwave OS', files: [file] });
+          return;
+        }
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename || 'soundwave_asset.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+      } catch {
+        window.open(resolvedUrl, '_blank');
+      }
+    }
+
     function showMediaInCenter(mediaList) {
       if (!Array.isArray(mediaList) || !mediaList.length) return;
       const item = mediaList[0];
       const kind = (item.kind || 'image').toLowerCase();
       const title = item.title || item.filename || 'Soundwave Creation';
       const resolvedUrl = api(item.url || '');
+      const fname = item.filename || (kind === 'video' ? 'soundwave_video.mp4' : 'soundwave_image.png');
       mediaTitle.textContent = title.toUpperCase();
       mediaBody.innerHTML = '';
       mediaActions.innerHTML = '';
+
+      // Automatically cache a local copy on this phone for any image/coloring page/video (non-3D/non-game-engine)
+      if (!['3d', 'project', 'youtube'].includes(kind) && resolvedUrl) {
+        cacheMediaLocallyOnPhone(resolvedUrl, fname, title, kind);
+      }
 
       if (kind === 'youtube' && (item.video_id || item.embed_url || resolvedUrl)) {
         const vid = item.video_id || '';
@@ -535,12 +585,17 @@
         v.autoplay = true;
         v.playsInline = true;
         mediaBody.appendChild(v);
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'media-btn primary';
+        shareBtn.textContent = 'Share / Gmail';
+        shareBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
+        mediaActions.appendChild(shareBtn);
         const dl = document.createElement('a');
         dl.className = 'media-btn';
         dl.href = resolvedUrl;
-        dl.download = item.filename || 'soundwave_video.mp4';
+        dl.download = fname;
         dl.target = '_blank';
-        dl.textContent = 'Save Video';
+        dl.textContent = 'Save to Phone';
         mediaActions.appendChild(dl);
       } else if (kind === 'game') {
         const ifr = document.createElement('iframe');
@@ -567,24 +622,28 @@
           mediaActions.appendChild(openBtn);
         }
       } else {
-        // Generated picture / coloring page
+        // Generated picture / coloring page — cached on phone + 1-tap Share/Gmail + Print on Home PC + Save to Phone
         const img = document.createElement('img');
         img.src = resolvedUrl;
         img.alt = title;
         mediaBody.appendChild(img);
 
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'media-btn primary';
+        shareBtn.textContent = 'Share / Gmail';
+        shareBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
+        mediaActions.appendChild(shareBtn);
+
         const printBtn = document.createElement('button');
-        printBtn.className = 'media-btn primary';
-        printBtn.textContent = 'Print on Home PC';
+        printBtn.className = 'media-btn';
+        printBtn.textContent = 'Print on PC';
         printBtn.onclick = () => sendDirective('Print ' + (item.filename || 'latest'));
         mediaActions.appendChild(printBtn);
 
-        const dl = document.createElement('a');
+        const dl = document.createElement('button');
         dl.className = 'media-btn';
-        dl.href = resolvedUrl;
-        dl.download = item.filename || 'soundwave_image.png';
-        dl.target = '_blank';
-        dl.textContent = 'Save Image';
+        dl.textContent = 'Save to Phone';
+        dl.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
         mediaActions.appendChild(dl);
       }
 
@@ -789,6 +848,44 @@
     }
     orbBtn.addEventListener('click', startVoice);
     document.getElementById('micBtn').addEventListener('click', startVoice);
+
+    // Reference Image Upload -> Verbatim Replication & Live 3D Studio Sync
+    const refInput = document.getElementById('refFileInput');
+    document.getElementById('refImgBtn').addEventListener('click', () => refInput.click());
+    refInput.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const mode = /color/i.test(input.value || '') ? 'coloring' : 'verbatim';
+      orbBtn.classList.add('thinking');
+      stateLbl.textContent = 'REPLICATING IMAGE ON HOME PC...';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch(api('/api/media/replicate'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+            body: JSON.stringify({ image_base64: reader.result, mode, profile: userProfile, source: 'mobile' })
+          });
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.media) && data.media.length) {
+            appendMsg('Reference image replicated (' + mode + ').', 'ai');
+            replyToast.style.display = 'none';
+            showMediaInCenter(data.media);
+          } else {
+            replyText.textContent = data.error || 'Could not replicate image.';
+            replyToast.style.display = 'block';
+          }
+        } catch {
+          replyText.textContent = 'Could not reach Home PC to replicate image.';
+          replyToast.style.display = 'block';
+        } finally {
+          orbBtn.classList.remove('thinking');
+          stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK';
+          refInput.value = '';
+        }
+      };
+      reader.readAsDataURL(f);
+    });
 
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
