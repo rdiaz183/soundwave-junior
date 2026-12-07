@@ -321,12 +321,15 @@
         <option value="device">Device Built-In HD Synthesizer (Zero-Latency Local)</option>
       </select>
       <select id="studioVoiceSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
-        <option value="andrew">Andrew — Warm Natural Male (Gemini-Style HD)</option>
-        <option value="brian">Brian — Crisp Natural Male (Pixel Assistant HD)</option>
-        <option value="ava">Ava — Warm Expressive Female (Pixel Assistant HD)</option>
-        <option value="emma">Emma — Bright Conversational Female (HD)</option>
-        <option value="christopher">Christopher — Deep Calm Baritone (HD)</option>
-        <option value="aria">Aria — Studio Expressive Female (HD)</option>
+        <option value="orion">Orion — Deep, Resonant Male (Gemini-Style HD)</option>
+        <option value="dipper">Dipper — Warm, Crisp Male (Gemini-Style HD)</option>
+        <option value="pegasus">Pegasus — Calm, Authoritative Baritone (HD)</option>
+        <option value="puck">Puck — Energetic, Upbeat Male (HD)</option>
+        <option value="lyra">Lyra — Bright, Natural Female (Gemini-Style HD)</option>
+        <option value="vega">Vega — Warm, Expressive Female (HD)</option>
+        <option value="ursa">Ursa — Smooth, Calm Studio Female (HD)</option>
+        <option value="capella">Capella — Crisp British Male (HD)</option>
+        <option value="eclipse">Eclipse — Deep Tactical Narrator (HD)</option>
       </select>
       <select id="voiceSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;"></select>
       <div style="display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);">
@@ -357,10 +360,10 @@
     <header>
       <div class="brand">
         <img src="./decepticon-logo.png" alt="Soundwave" />
-        <h1>SOUNDWAVE</h1>
+        <h1>SOUNDWAVE <span id="verBadge" style="font-size:9px;color:var(--accent);opacity:0.85;font-weight:600;">v1.1.14</span></h1>
       </div>
       <div class="hdr-actions">
-        <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Phone Voice">VOICE</button>
+        <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Gemini-Style Studio or Device Voice">ORION</button>
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
         <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open')" title="Chat History">LOG</button>
         <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
@@ -789,23 +792,76 @@
       } catch (e) { authErr.textContent = 'Host unreachable: ' + e; }
     };
 
+    async function autoDiscoverWorkingHost() {
+      // Never let an installed phone/tablet get stuck on a dead LAN IP or expired tunnel!
+      if (isHostedOnPc) return;
+      const testReachable = async (base) => {
+        if (!base) return false;
+        if (location.protocol === 'https:' && /^http:\/\//i.test(base)) return false;
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 3200);
+        try {
+          const r = await fetch(base.replace(/\/$/, '') + '/health', { signal: c.signal, cache: 'no-store' });
+          clearTimeout(t);
+          return r.ok;
+        } catch {
+          clearTimeout(t);
+          return false;
+        }
+      };
+      if (await testReachable(apiBase)) return;
+      try {
+        const vr = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (vr.ok) {
+          const vd = await vr.json();
+          if (vd && vd.active_tunnel_url && await testReachable(vd.active_tunnel_url)) {
+            apiBase = vd.active_tunnel_url.replace(/\/$/, '');
+            localStorage.setItem('sw_api_base', apiBase);
+            setConnState('AUTO-LINKED', false);
+            return;
+          }
+        }
+      } catch {}
+    }
+
     async function checkLiveAutoUpdate() {
-      const urls = [api('/mobile/version.json')];
+      const urls = [];
       if (!isHostedOnPc) urls.push('./version.json?t=' + Date.now());
+      urls.push(api('/mobile/version.json?t=' + Date.now()));
       for (const u of urls) {
         try {
           const r = await fetch(u, { cache: 'no-store' });
           if (!r.ok) continue;
           const v = await r.json();
+          if (v.version) {
+            const vb = document.getElementById('verBadge');
+            if (vb) vb.textContent = 'v' + v.version;
+          }
+          // Auto-update stored HTTPS tunnel URL if Home PC rotated its tunnel
+          if (!isHostedOnPc && v.active_tunnel_url && (!apiBase || /^http:\/\//i.test(apiBase) || apiBase.includes('trycloudflare.com'))) {
+            if (apiBase !== v.active_tunnel_url.replace(/\/$/, '')) {
+              apiBase = v.active_tunnel_url.replace(/\/$/, '');
+              localStorage.setItem('sw_api_base', apiBase);
+            }
+          }
           const prev = localStorage.getItem('sw_jr_ver');
           if (prev && v.version && prev !== v.version) {
             localStorage.setItem('sw_jr_ver', v.version);
+            updateBanner.textContent = 'Updating Soundwave to v' + v.version + '...';
             updateBanner.style.display = 'block';
-            if ('caches' in window) {
-              const ks = await caches.keys();
-              await Promise.all(ks.map(k => caches.delete(k)));
-            }
-            setTimeout(() => location.reload(), 600);
+            try {
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(reg => reg.unregister()));
+              }
+              if ('caches' in window) {
+                const ks = await caches.keys();
+                await Promise.all(ks.map(k => caches.delete(k)));
+              }
+            } catch {}
+            // Force cache-busting reload so Android Chrome / Capacitor NEVER keeps stale HTML!
+            const nextUrl = location.origin + location.pathname + '?v=' + encodeURIComponent(v.version) + (token ? '&token=' + encodeURIComponent(token) : '');
+            setTimeout(() => location.replace(nextUrl), 500);
             return;
           } else if (v.version) {
             localStorage.setItem('sw_jr_ver', v.version);
@@ -829,7 +885,8 @@
       }).catch(() => {});
     }
 
-    function syncWithHomePc() {
+    async function syncWithHomePc() {
+      await autoDiscoverWorkingHost();
       syncLiveCoreColor();
       fetch(api('/api/autonomy/status')).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
         const id = d.chosen_identity || {};
@@ -910,12 +967,19 @@
     let energyRaf = 0;
     let cachedVoices = [];
     let voiceEngine = localStorage.getItem('sw_voice_engine') || 'studio'; // 'studio' | 'device'
-    let studioVoiceId = localStorage.getItem('sw_studio_voice') || 'andrew';
+    let studioVoiceId = localStorage.getItem('sw_studio_voice_v2') || 'orion';
     let selectedVoiceName = localStorage.getItem('sw_phone_voice') || '';
     // Default pitch MUST be 1.00 — shifting pitch degrades Google Pixel neural voices into grainy robotic audio!
     let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch_v2') || '1.00') || 1.00;
     let voiceRate = parseFloat(localStorage.getItem('sw_phone_rate') || '1.00') || 1.00;
     let speakPulseTimer = 0;
+
+    function updateVoiceBtnLabel() {
+      const vb = document.getElementById('voiceBtn');
+      if (!vb) return;
+      vb.textContent = (voiceEngine === 'studio') ? (studioVoiceId || 'orion').toUpperCase() : 'DEVICE';
+    }
+    updateVoiceBtnLabel();
 
     function setLiveCaption(txt) {
       const clean = (txt || '').trim();
@@ -1057,12 +1121,13 @@
       voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
       localStorage.setItem('sw_voice_engine', voiceEngine);
-      localStorage.setItem('sw_studio_voice', studioVoiceId);
+      localStorage.setItem('sw_studio_voice_v2', studioVoiceId);
       localStorage.setItem('sw_phone_voice', selectedVoiceName);
       localStorage.setItem('sw_phone_pitch_v2', String(voicePitch));
       localStorage.setItem('sw_phone_rate', String(voiceRate));
+      updateVoiceBtnLabel();
       document.getElementById('voiceModal').style.display = 'none';
-      speakBrowser('Mobile voice saved and ready.');
+      speakBrowser('Voice locked to ' + (voiceEngine === 'studio' ? studioVoiceId : 'device voice') + '.');
     }
 
     function testSelectedPhoneVoice() {
@@ -1451,8 +1516,12 @@
       const speaker = createStreamSpeaker();
       let finalData = null;
 
+      let connectTimer = 0;
       try {
+        // Auto-recover dead host/tunnel before sending so phone NEVER hangs for 5 minutes!
+        await autoDiscoverWorkingHost();
         activeChatCtrl = new AbortController();
+        connectTimer = setTimeout(() => { try { activeChatCtrl.abort(); } catch {} }, 20000);
         // Use direct real-time SSE stream from exact PC Soundwave brain (~250ms first word, ~450ms first speech!)
         const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
@@ -1460,6 +1529,7 @@
           body: JSON.stringify({ text: clean, source: 'mobile' }),
           signal: activeChatCtrl.signal
         });
+        clearTimeout(connectTimer);
         if (myTurn !== turnGen) return;
 
         if (!res.ok) {
@@ -1558,9 +1628,13 @@
           stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
         }
       } catch (e) {
+        clearTimeout(connectTimer);
         speaker.close('');
-        if (myTurn !== turnGen || (e && e.name === 'AbortError')) return;
-        const msg = 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your HTTPS Tunnel URL or Home Wi-Fi IP.';
+        if (myTurn !== turnGen) return;
+        const timedOut = e && e.name === 'AbortError';
+        const msg = timedOut
+          ? 'Home PC timed out after 20s (' + (apiBase || location.origin) + '). Refreshing link — tap HOST if needed.'
+          : 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST or refresh to auto-link.';
         appendMsg(msg, 'ai');
         replyText.textContent = msg;
         replyToast.style.display = 'block';
