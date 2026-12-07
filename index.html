@@ -827,16 +827,88 @@
     }
 
     let liveTalkOn = false;
-    function speakBrowser(text, onDone) {
+    let voiceAudio = new Audio();
+    voiceAudio.playsInline = true;
+    let audioUnlocked = false;
+
+    function unlockMobileAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try {
+        // Unlock HTML5 Audio + Web Speech Synthesis inside direct user tap (required on Android Chrome & iOS Safari)
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {}
+      try {
+        if ('speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+          window.speechSynthesis.getVoices();
+        }
+      } catch {}
+    }
+
+    function stopAllVoicePlayback() {
+      try { voiceAudio.pause(); voiceAudio.currentTime = 0; } catch {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+    }
+
+    function speakBuiltInPhoneVoice(text, onDone) {
       try {
         if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.slice(0, 360));
-        u.pitch = 0.72; u.rate = 0.96;
-        u.onend = () => { if (onDone) onDone(); };
-        u.onerror = () => { if (onDone) onDone(); };
+        const u = new SpeechSynthesisUtterance(text.slice(0, 380));
+        const voices = window.speechSynthesis.getVoices() || [];
+        const en = voices.find(v => /en[-_](US|GB)/i.test(v.lang) && /male|google|david|daniel|ryan/i.test(v.name))
+          || voices.find(v => /^en/i.test(v.lang));
+        if (en) u.voice = en;
+        u.lang = 'en-US';
+        u.pitch = 0.74;
+        u.rate = 0.96;
+        u.volume = 1.0;
+        let finished = false;
+        const done = () => { if (!finished) { finished = true; if (onDone) onDone(); } };
+        u.onend = done;
+        u.onerror = done;
         window.speechSynthesis.speak(u);
       } catch { if (onDone) onDone(); }
+    }
+
+    async function speakBrowser(text, onDone) {
+      const clean = (text || '').trim().slice(0, 380);
+      if (!clean) { if (onDone) onDone(); return; }
+      stopAllVoicePlayback();
+      stateLbl.textContent = liveTalkOn ? 'LIVE TALK · SPEAKING...' : 'SPEAKING...';
+      // 1. Try Soundwave's REAL 1984 G1 Vocoder voice streamed directly from Home PC!
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 7000);
+        const r = await fetch(api('/api/mobile/tts'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          body: JSON.stringify({ text: clean }),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (r.ok) {
+          const blob = await r.blob();
+          if (blob && blob.size > 200) {
+            const url = URL.createObjectURL(blob);
+            voiceAudio.src = url;
+            voiceAudio.onended = () => { URL.revokeObjectURL(url); if (onDone) onDone(); };
+            voiceAudio.onerror = () => { URL.revokeObjectURL(url); speakBuiltInPhoneVoice(clean, onDone); };
+            await voiceAudio.play();
+            return;
+          }
+        }
+      } catch {}
+      // 2. Seamless instant fallback to phone's unlocked built-in voice (never silent!)
+      speakBuiltInPhoneVoice(clean, onDone);
     }
 
     let userProfile = localStorage.getItem('sw_profile') || 'Adults';
@@ -922,6 +994,7 @@
 
     document.getElementById('cmdForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      unlockMobileAudio();
       const v = input.value; input.value = '';
       sendDirective(v);
     });
@@ -936,7 +1009,7 @@
       micBtn.textContent = 'LIVE';
       orbBtn.classList.remove('listening');
       if (rec) { try { rec.stop(); } catch {} rec = null; }
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      stopAllVoicePlayback();
       stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
     }
 
@@ -971,7 +1044,14 @@
     }
 
     function toggleLiveTalk() {
+      unlockMobileAudio();
       if (!SpeechRec) { input.focus(); return; }
+      // Gemini-Live-style barge-in: if Soundwave is speaking during Live Talk, tapping core interrupts and listens immediately!
+      if (liveTalkOn && (!voiceAudio.paused || (window.speechSynthesis && window.speechSynthesis.speaking))) {
+        stopAllVoicePlayback();
+        listenOnce();
+        return;
+      }
       if (liveTalkOn || rec) {
         stopLiveTalk();
         return;
@@ -979,7 +1059,7 @@
       liveTalkOn = true;
       micBtn.classList.add('live-on');
       micBtn.textContent = 'ON';
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      stopAllVoicePlayback();
       listenOnce();
     }
     orbBtn.addEventListener('click', toggleLiveTalk);
