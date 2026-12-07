@@ -141,9 +141,29 @@
       50% { transform: scale(1.16); filter: drop-shadow(0 0 32px var(--orb)) drop-shadow(0 0 60px var(--accent)); }
     }
     .state-lbl {
-      font-size: 11px; letter-spacing: 0.22em; color: rgba(226, 232, 240, 0.78);
+      font-size: 11px; letter-spacing: 0.22em; color: rgba(226, 232, 240, 0.86);
       text-transform: uppercase; font-weight: 600; text-align: center;
       text-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    }
+    .live-caption {
+      display: none;
+      max-width: 520px; width: 100%;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #e0f2fe; font-size: 13px; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .core-wrap.speaking .core-emblem {
+      animation: emblemSurge 0.65s ease-in-out infinite;
+    }
+    .msg-replay {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 6px; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12); color: #bae6fd;
+      font-size: 11px; font-weight: 600; cursor: pointer;
     }
 
     /* Subtle Floating Reply Caption (only appears when Soundwave answers; cleanly dismissible) */
@@ -329,7 +349,8 @@
         <canvas id="coreCanvas" width="280" height="280"></canvas>
         <img class="core-emblem" src="./decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
-      <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE TO SPEAK</div>
+      <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE FOR LIVE TALK</div>
+      <div id="liveCaption" class="live-caption"></div>
       <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
 
       <div id="replyToast">
@@ -416,8 +437,9 @@
 
         // Draw 3D Galaxy Central Brain: Wave-Mesh Holographic Sphere + 3D Particle Halo + Tilted Gimbal Rings
         const orbWrap = document.getElementById('orbBtn');
-        const active = orbWrap.classList.contains('listening') || orbWrap.classList.contains('thinking');
-        t += active ? 0.042 : 0.016;
+        const active = orbWrap.classList.contains('listening') || orbWrap.classList.contains('thinking') || orbWrap.classList.contains('speaking');
+        const energy = Math.min(1, Math.max(0, Number(window.__swAudioEnergy || 0)));
+        t += active ? (0.036 + energy * 0.045) : 0.016;
         const orbHex = getComputedStyle(document.documentElement).getPropertyValue('--orb').trim() || '#00e5ff';
         const accHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
         const [r, g, b] = hexToRgb(orbHex);
@@ -428,8 +450,8 @@
 
         // 1. Deep volumetric radial core aura (matches desktop solid core glow)
         const aura = cctx.createRadialGradient(cx, cy, 8, cx, cy, 128);
-        aura.addColorStop(0, `rgba(${r},${g},${b},${active ? 0.52 : 0.34})`);
-        aura.addColorStop(0.5, `rgba(${r},${g},${b},${active ? 0.22 : 0.12})`);
+        aura.addColorStop(0, `rgba(${r},${g},${b},${active ? Math.min(0.75, 0.48 + energy * 0.28) : 0.34})`);
+        aura.addColorStop(0.5, `rgba(${r},${g},${b},${active ? Math.min(0.4, 0.20 + energy * 0.18) : 0.12})`);
         aura.addColorStop(1, 'rgba(0,0,0,0)');
         cctx.fillStyle = aura;
         cctx.beginPath();
@@ -437,8 +459,8 @@
         cctx.fill();
 
         // 2. 3D Holographic Wave-Mesh Central Brain Sphere (latitude + longitude wave ripples)
-        const baseR = 70;
-        const amp = active ? 7.5 : 3.2;
+        const baseR = 70 + energy * 9;
+        const amp = active ? (6.5 + energy * 10.5) : 3.2;
         const rotY = t * 0.55;
         const rotX = 0.36 + Math.sin(t * 0.4) * 0.14;
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
@@ -821,73 +843,210 @@
     function appendMsg(text, role) {
       const div = document.createElement('div');
       div.className = 'msg ' + role;
-      div.textContent = text;
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(body);
+      if (role === 'ai' && text && text.length > 1) {
+        const rep = document.createElement('button');
+        rep.type = 'button';
+        rep.className = 'msg-replay';
+        rep.textContent = 'Play G1 Voice';
+        rep.onclick = () => {
+          unlockMobileAudio();
+          speakBrowser(text);
+        };
+        div.appendChild(rep);
+      }
       feed.appendChild(div);
       feed.scrollTop = feed.scrollHeight;
     }
 
+    // 3. Bulletproof Mobile Audio Engine (Persistent Unlocked WebAudio + G1 Vocoder + Real-Time Core Reactivity)
+    const liveCaption = document.getElementById('liveCaption');
+    const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     let liveTalkOn = false;
+    let livePhase = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
+    let speakGen = 0;
+    let turnGen = 0;
+    let activeTtsCtrl = null;
+    let activeChatCtrl = null;
+    let audioCtx = null;
+    let voiceAnalyser = null;
+    let activeBufferSource = null;
+    let activeBlobUrl = '';
     let voiceAudio = new Audio();
     voiceAudio.playsInline = true;
+    voiceAudio.preload = 'auto';
     let audioUnlocked = false;
+    let energyRaf = 0;
+
+    function setLiveCaption(txt) {
+      const clean = (txt || '').trim();
+      if (clean) {
+        liveCaption.textContent = clean;
+        liveCaption.style.display = 'block';
+      } else {
+        liveCaption.textContent = '';
+        liveCaption.style.display = 'none';
+      }
+    }
+
+    function startEnergyMeter() {
+      if (energyRaf || !voiceAnalyser) return;
+      const buf = new Uint8Array(voiceAnalyser.fftSize);
+      const tick = () => {
+        if (!voiceAnalyser || (livePhase !== 'speaking' && livePhase !== 'listening')) {
+          window.__swAudioEnergy = 0;
+          energyRaf = 0;
+          return;
+        }
+        voiceAnalyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        window.__swAudioEnergy = Math.min(1, rms * 4.2);
+        energyRaf = requestAnimationFrame(tick);
+      };
+      energyRaf = requestAnimationFrame(tick);
+    }
+
+    function ensureAudioContext() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) {
+          audioCtx = new AC();
+          voiceAnalyser = audioCtx.createAnalyser();
+          voiceAnalyser.fftSize = 256;
+          voiceAnalyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch {
+        return null;
+      }
+    }
 
     function unlockMobileAudio() {
-      if (audioUnlocked) return;
-      audioUnlocked = true;
-      try {
-        // Unlock HTML5 Audio + Web Speech Synthesis inside direct user tap (required on Android Chrome & iOS Safari)
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const buf = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(0);
-      } catch {}
-      try {
-        if ('speechSynthesis' in window) {
-          const u = new SpeechSynthesisUtterance(' ');
-          u.volume = 0;
-          window.speechSynthesis.speak(u);
-          window.speechSynthesis.getVoices();
-        }
-      } catch {}
+      // Must be called synchronously inside EVERY user tap so iOS Safari & Android Chrome allow async voice playback!
+      const ctx = ensureAudioContext();
+      if (ctx) {
+        try {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch {}
+      }
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        try {
+          voiceAudio.muted = true;
+          voiceAudio.src = SILENT_WAV_URI;
+          const p = voiceAudio.play();
+          if (p && p.then) {
+            p.then(() => { voiceAudio.pause(); voiceAudio.currentTime = 0; voiceAudio.muted = false; }).catch(() => { voiceAudio.muted = false; });
+          } else {
+            voiceAudio.muted = false;
+          }
+        } catch { voiceAudio.muted = false; }
+        try {
+          if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(' ');
+            u.volume = 0;
+            window.speechSynthesis.speak(u);
+            window.speechSynthesis.getVoices();
+          }
+        } catch {}
+      }
     }
 
     function stopAllVoicePlayback() {
-      try { voiceAudio.pause(); voiceAudio.currentTime = 0; } catch {}
+      speakGen++;
+      if (activeTtsCtrl) { try { activeTtsCtrl.abort(); } catch {} activeTtsCtrl = null; }
+      if (activeBufferSource) {
+        try { activeBufferSource.onended = null; activeBufferSource.stop(0); } catch {}
+        try { activeBufferSource.disconnect(); } catch {}
+        activeBufferSource = null;
+      }
+      try {
+        voiceAudio.onended = null;
+        voiceAudio.onerror = null;
+        voiceAudio.pause();
+        voiceAudio.currentTime = 0;
+      } catch {}
+      if (activeBlobUrl) { try { URL.revokeObjectURL(activeBlobUrl); } catch {} activeBlobUrl = ''; }
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+      window._swActiveUtterance = null;
+      window.__swAudioEnergy = 0;
+      orbBtn.classList.remove('speaking');
     }
 
-    function speakBuiltInPhoneVoice(text, onDone) {
-      try {
-        if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.slice(0, 380));
-        const voices = window.speechSynthesis.getVoices() || [];
-        const en = voices.find(v => /en[-_](US|GB)/i.test(v.lang) && /male|google|david|daniel|ryan/i.test(v.name))
-          || voices.find(v => /^en/i.test(v.lang));
-        if (en) u.voice = en;
-        u.lang = 'en-US';
-        u.pitch = 0.74;
-        u.rate = 0.96;
-        u.volume = 1.0;
-        let finished = false;
-        const done = () => { if (!finished) { finished = true; if (onDone) onDone(); } };
-        u.onend = done;
-        u.onerror = done;
-        window.speechSynthesis.speak(u);
-      } catch { if (onDone) onDone(); }
+    function isCurrentlySpeaking() {
+      return livePhase === 'speaking'
+        || Boolean(activeBufferSource)
+        || (!voiceAudio.paused && !voiceAudio.ended && voiceAudio.currentTime > 0)
+        || Boolean(window.speechSynthesis && window.speechSynthesis.speaking);
     }
 
-    async function speakBrowser(text, onDone) {
-      const clean = (text || '').trim().slice(0, 380);
-      if (!clean) { if (onDone) onDone(); return; }
+    function speakBuiltInPhoneVoice(text, myGen) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let safetyTimer = 0;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(safetyTimer);
+          orbBtn.classList.remove('speaking');
+          window._swActiveUtterance = null;
+          resolve();
+        };
+        try {
+          if (myGen !== speakGen || !('speechSynthesis' in window)) { done(); return; }
+          window.speechSynthesis.cancel();
+          const clip = (text || '').slice(0, 420);
+          const u = new SpeechSynthesisUtterance(clip);
+          // Keep strong global ref so Android Chrome GC never drops onend!
+          window._swActiveUtterance = u;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const en = voices.find(v => /en[-_](US|GB)/i.test(v.lang) && /male|google|david|daniel|ryan/i.test(v.name))
+            || voices.find(v => /^en/i.test(v.lang));
+          if (en) u.voice = en;
+          u.lang = 'en-US';
+          u.pitch = 0.72;
+          u.rate = 0.95;
+          u.volume = 1.0;
+          u.onend = done;
+          u.onerror = done;
+          orbBtn.classList.add('speaking');
+          stateLbl.textContent = liveTalkOn ? 'LIVE · PHONE VOICE (TAP CORE TO INTERRUPT)' : 'SPEAKING (PHONE VOICE)...';
+          safetyTimer = setTimeout(done, Math.max(5000, Math.min(28000, clip.length * 95)));
+          window.speechSynthesis.speak(u);
+        } catch { done(); }
+      });
+    }
+
+    async function speakBrowser(text) {
+      const clean = (text || '').replace(/\s+/g, ' ').trim().slice(0, 480);
+      if (!clean) return;
       stopAllVoicePlayback();
-      stateLbl.textContent = liveTalkOn ? 'LIVE TALK · SPEAKING...' : 'SPEAKING...';
-      // 1. Try Soundwave's REAL 1984 G1 Vocoder voice streamed directly from Home PC!
+      const myGen = speakGen;
+      livePhase = 'speaking';
+      orbBtn.classList.add('speaking');
+      stateLbl.textContent = liveTalkOn ? 'LIVE · GENERATING G1 VOICE...' : 'GENERATING G1 VOICE...';
+
+      // 1. Fetch Soundwave's REAL 1984 G1 Vocoder WAV directly from Home PC!
+      let wavBuf = null;
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 7000);
+        activeTtsCtrl = new AbortController();
+        const ctrl = activeTtsCtrl;
+        const timer = setTimeout(() => ctrl.abort(), 20000);
         const r = await fetch(api('/api/mobile/tts'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
@@ -895,20 +1054,86 @@
           signal: ctrl.signal
         });
         clearTimeout(timer);
+        if (myGen !== speakGen) return;
         if (r.ok) {
-          const blob = await r.blob();
-          if (blob && blob.size > 200) {
-            const url = URL.createObjectURL(blob);
-            voiceAudio.src = url;
-            voiceAudio.onended = () => { URL.revokeObjectURL(url); if (onDone) onDone(); };
-            voiceAudio.onerror = () => { URL.revokeObjectURL(url); speakBuiltInPhoneVoice(clean, onDone); };
-            await voiceAudio.play();
-            return;
-          }
+          const ab = await r.arrayBuffer();
+          if (ab && ab.byteLength > 200) wavBuf = ab;
         }
       } catch {}
-      // 2. Seamless instant fallback to phone's unlocked built-in voice (never silent!)
-      speakBuiltInPhoneVoice(clean, onDone);
+      if (myGen !== speakGen) return;
+
+      // 2. Primary Playback: Persistent Unlocked WebAudio AudioContext (immune to iOS/Android async HTMLAudio autoplay blocks!)
+      if (wavBuf) {
+        const ctx = ensureAudioContext();
+        if (ctx) {
+          try {
+            if (ctx.state === 'suspended') await ctx.resume();
+            const decoded = await ctx.decodeAudioData(wavBuf.slice(0));
+            if (myGen !== speakGen) return;
+            await new Promise((resolve) => {
+              let settled = false;
+              let safety = 0;
+              const finish = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(safety);
+                if (activeBufferSource === src) activeBufferSource = null;
+                window.__swAudioEnergy = 0;
+                orbBtn.classList.remove('speaking');
+                resolve();
+              };
+              const src = ctx.createBufferSource();
+              src.buffer = decoded;
+              if (voiceAnalyser) {
+                src.connect(voiceAnalyser);
+              } else {
+                src.connect(ctx.destination);
+              }
+              activeBufferSource = src;
+              src.onended = finish;
+              stateLbl.textContent = liveTalkOn ? 'LIVE · G1 VOICE (TAP CORE TO INTERRUPT)' : 'SOUNDWAVE G1 VOICE';
+              startEnergyMeter();
+              safety = setTimeout(finish, Math.max(2500, Math.ceil(decoded.duration * 1000) + 2500));
+              src.start(0);
+            });
+            return;
+          } catch {}
+        }
+
+        // 3. Secondary Playback: Unlocked HTML5 Audio element with Blob URL
+        if (myGen !== speakGen) return;
+        try {
+          const played = await new Promise((resolve) => {
+            let settled = false;
+            let safety = 0;
+            const finish = (ok) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(safety);
+              voiceAudio.onended = null;
+              voiceAudio.onerror = null;
+              if (activeBlobUrl) { try { URL.revokeObjectURL(activeBlobUrl); } catch {} activeBlobUrl = ''; }
+              orbBtn.classList.remove('speaking');
+              resolve(ok);
+            };
+            const blob = new Blob([wavBuf], { type: 'audio/wav' });
+            activeBlobUrl = URL.createObjectURL(blob);
+            voiceAudio.muted = false;
+            voiceAudio.src = activeBlobUrl;
+            voiceAudio.onended = () => finish(true);
+            voiceAudio.onerror = () => finish(false);
+            stateLbl.textContent = liveTalkOn ? 'LIVE · G1 VOICE (TAP CORE TO INTERRUPT)' : 'SOUNDWAVE G1 VOICE';
+            safety = setTimeout(() => finish(true), 30000);
+            const p = voiceAudio.play();
+            if (p && p.catch) p.catch(() => finish(false));
+          });
+          if (played || myGen !== speakGen) return;
+        } catch {}
+      }
+
+      if (myGen !== speakGen) return;
+      // 4. Tertiary Fallback: Phone built-in voice (never silent even if PC TTS is offline)
+      await speakBuiltInPhoneVoice(clean, myGen);
     }
 
     let userProfile = localStorage.getItem('sw_profile') || 'Adults';
@@ -925,18 +1150,40 @@
     }
     renderProfileBtn();
 
+    function checkMixedContentWarning() {
+      if (location.protocol === 'https:' && /^http:\/\//i.test(apiBase || '')) {
+        const warn = 'Mixed-content warning: HTTPS page cannot reach HTTP host (' + apiBase + '). Scan the HTTPS Live Tunnel QR from Soundwave OS PHONES tab or tap HOST.';
+        replyText.textContent = warn;
+        replyToast.style.display = 'block';
+        setConnState('HTTPS REQ', true);
+      }
+    }
+    checkMixedContentWarning();
+
     async function sendDirective(text) {
       const clean = (text || '').trim();
-      if (!clean) return;
+      if (!clean) {
+        if (liveTalkOn) scheduleNextListen(300);
+        return;
+      }
+      const myTurn = ++turnGen;
+      if (activeChatCtrl) { try { activeChatCtrl.abort(); } catch {} activeChatCtrl = null; }
+      stopAllVoicePlayback();
       appendMsg(clean, 'user');
+      setLiveCaption('YOU: ' + clean);
+      livePhase = 'thinking';
+      orbBtn.classList.remove('listening', 'speaking');
       orbBtn.classList.add('thinking');
-      stateLbl.textContent = 'PROCESSING ON HOME PC...';
+      stateLbl.textContent = liveTalkOn ? 'LIVE · THINKING...' : 'PROCESSING ON HOME PC...';
       try {
+        activeChatCtrl = new AbortController();
         const res = await fetch(api('/api/chat'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
-          body: JSON.stringify({ text: clean, source: 'mobile' })
+          body: JSON.stringify({ text: clean, source: 'mobile' }),
+          signal: activeChatCtrl.signal
         });
+        if (myTurn !== turnGen) return;
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const err = data.detail || data.error || ('Host returned HTTP ' + res.status);
@@ -944,13 +1191,15 @@
           replyText.textContent = err;
           replyToast.style.display = 'block';
           setConnState('AUTH REQ', true);
+          if (liveTalkOn) {
+            await speakBrowser(err);
+            if (myTurn === turnGen && liveTalkOn) scheduleNextListen(700);
+          }
           return;
         }
         const reply = data.reply || data.error || 'Acknowledged.';
         appendMsg(reply, 'ai');
-        speakBrowser(reply, () => {
-          if (liveTalkOn) setTimeout(() => listenOnce(), 350);
-        });
+        orbBtn.classList.remove('thinking');
 
         // Render ANY generated image, coloring page, video, YouTube embed, or playable game directly in the center stage!
         let mediaList = Array.isArray(data.media) ? data.media : [];
@@ -963,13 +1212,11 @@
           }
         }
         if (mediaList.length) {
-          // Show ONLY the actual generated image/video/game cleanly in the center (no redundant text box!)
           replyToast.style.display = 'none';
           showMediaInCenter(mediaList);
         } else {
           replyText.textContent = reply;
           replyToast.style.display = 'block';
-          // If home PC returned an external deep-link URL action, open it natively on the phone too
           const recs = data.receipts || [];
           for (const rc of recs) {
             const u = rc && (rc.url || (rc.browser_receipt && rc.browser_receipt.url));
@@ -980,15 +1227,36 @@
           }
         }
         setConnState(localStorage.getItem('sw_google_email') ? 'GOOGLE OK' : 'LINKED', false);
-      } catch {
-        const msg = 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your Home Wi-Fi IP or Anywhere Tunnel URL.';
+
+        // Speak reply in Soundwave's real 1984 G1 voice and await completion before re-arming LIVE mic!
+        setLiveCaption('');
+        await speakBrowser(reply);
+        if (myTurn !== turnGen) return;
+        if (liveTalkOn) {
+          scheduleNextListen(280);
+        } else {
+          livePhase = 'idle';
+          stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
+        }
+      } catch (e) {
+        if (myTurn !== turnGen || (e && e.name === 'AbortError')) return;
+        const msg = 'Could not reach home PC host (' + (apiBase || location.origin) + '). Tap HOST to enter your HTTPS Tunnel URL or Home Wi-Fi IP.';
         appendMsg(msg, 'ai');
         replyText.textContent = msg;
         replyToast.style.display = 'block';
         setConnState('OFFLINE', true);
-      } finally {
         orbBtn.classList.remove('thinking');
-        stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK';
+        if (liveTalkOn) {
+          livePhase = 'listening';
+          scheduleNextListen(1400);
+        } else {
+          livePhase = 'idle';
+          stateLbl.textContent = 'OFFLINE · TAP HOST TO LINK';
+        }
+      } finally {
+        if (myTurn === turnGen) {
+          orbBtn.classList.remove('thinking');
+        }
       }
     }
 
@@ -999,71 +1267,374 @@
       sendDirective(v);
     });
 
+    // 4. Bulletproof Gemini-Live Continuous Voice Engine (SpeechRecognition + Auto PC Whisper VAD Fallback)
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const micBtn = document.getElementById('micBtn');
     let rec = null;
+    let useWhisperFallback = !SpeechRec;
+    let listenRestartTimer = 0;
+    let consecutiveRecErrors = 0;
+    let whisperStream = null;
+    let whisperRecorder = null;
+    let whisperVadRaf = 0;
+    let whisperAudioCtx = null;
 
-    function stopLiveTalk() {
+    function clearListenTimers() {
+      if (listenRestartTimer) { clearTimeout(listenRestartTimer); listenRestartTimer = 0; }
+      if (whisperVadRaf) { cancelAnimationFrame(whisperVadRaf); whisperVadRaf = 0; }
+    }
+
+    function stopWhisperRecorder(discard) {
+      if (whisperVadRaf) { cancelAnimationFrame(whisperVadRaf); whisperVadRaf = 0; }
+      if (whisperRecorder) {
+        try {
+          if (discard) whisperRecorder.onstop = null;
+          if (whisperRecorder.state !== 'inactive') whisperRecorder.stop();
+        } catch {}
+        whisperRecorder = null;
+      }
+      if (whisperStream) {
+        try { whisperStream.getTracks().forEach(t => t.stop()); } catch {}
+        whisperStream = null;
+      }
+      if (whisperAudioCtx) {
+        try { whisperAudioCtx.close(); } catch {}
+        whisperAudioCtx = null;
+      }
+    }
+
+    function scheduleNextListen(delayMs) {
+      clearListenTimers();
+      if (!liveTalkOn) return;
+      listenRestartTimer = setTimeout(() => {
+        if (liveTalkOn && !isCurrentlySpeaking()) {
+          listenOnce();
+        }
+      }, delayMs || 300);
+    }
+
+    function stopLiveTalk(reasonMsg) {
       liveTalkOn = false;
+      livePhase = 'idle';
+      turnGen++;
+      clearListenTimers();
+      if (activeChatCtrl) { try { activeChatCtrl.abort(); } catch {} activeChatCtrl = null; }
       micBtn.classList.remove('live-on');
       micBtn.textContent = 'LIVE';
-      orbBtn.classList.remove('listening');
-      if (rec) { try { rec.stop(); } catch {} rec = null; }
+      orbBtn.classList.remove('listening', 'thinking', 'speaking');
+      if (rec) {
+        try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.abort(); } catch {}
+        rec = null;
+      }
+      stopWhisperRecorder(true);
       stopAllVoicePlayback();
-      stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
+      setLiveCaption('');
+      stateLbl.textContent = reasonMsg || 'STANDBY · TAP CORE FOR LIVE TALK';
+    }
+
+    async function listenViaPcWhisper() {
+      if (!liveTalkOn) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        const msg = !window.isSecureContext
+          ? 'Live mic requires HTTPS. Open the HTTPS Live Tunnel QR from Soundwave OS PHONES tab.'
+          : 'This browser does not support live microphone recording. Type below instead.';
+        replyText.textContent = msg;
+        replyToast.style.display = 'block';
+        stopLiveTalk('HTTPS / MIC REQUIRED');
+        return;
+      }
+      stopWhisperRecorder(true);
+      try {
+        whisperStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch (err) {
+        const msg = !window.isSecureContext
+          ? 'Mic blocked on plain HTTP. Scan the HTTPS Live Tunnel QR from Soundwave OS PHONES tab.'
+          : 'Microphone permission denied (' + (err && err.name ? err.name : 'blocked') + '). Allow mic access and tap LIVE.';
+        replyText.textContent = msg;
+        replyToast.style.display = 'block';
+        stopLiveTalk('MIC PERMISSION NEEDED');
+        return;
+      }
+      if (!liveTalkOn) { stopWhisperRecorder(true); return; }
+
+      livePhase = 'listening';
+      orbBtn.classList.add('listening');
+      stateLbl.textContent = 'LIVE · LISTENING (WHISPER)...';
+      setLiveCaption('Listening... speak naturally');
+
+      const chunks = [];
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      whisperRecorder = mimeType ? new MediaRecorder(whisperStream, { mimeType }) : new MediaRecorder(whisperStream);
+      whisperRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      whisperAudioCtx = new AC();
+      const src = whisperAudioCtx.createMediaStreamSource(whisperStream);
+      const an = whisperAudioCtx.createAnalyser();
+      an.fftSize = 512;
+      src.connect(an);
+      const td = new Uint8Array(an.fftSize);
+
+      let heardVoice = false;
+      let lastVoiceTs = performance.now();
+      const startTs = performance.now();
+
+      whisperRecorder.onstop = async () => {
+        orbBtn.classList.remove('listening');
+        window.__swAudioEnergy = 0;
+        const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+        stopWhisperRecorder(true);
+        if (!liveTalkOn) return;
+        if (!heardVoice || blob.size < 600) {
+          scheduleNextListen(350);
+          return;
+        }
+        stateLbl.textContent = 'LIVE · TRANSCRIBING...';
+        setLiveCaption('Transcribing your voice...');
+        try {
+          const b64 = await new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result);
+            fr.onerror = rej;
+            fr.readAsDataURL(blob);
+          });
+          const resp = await fetch(api('/api/mobile/stt'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+            body: JSON.stringify({ audio_base64: b64, mime_type: blob.type })
+          });
+          const data = await resp.json().catch(() => ({}));
+          const transcript = (data.text || '').trim();
+          if (!liveTalkOn) return;
+          if (!transcript) {
+            setLiveCaption('');
+            scheduleNextListen(350);
+            return;
+          }
+          if (/^(?:stop|end|cancel)\s+(?:live\s+)?(?:talk|voice|chat|listening)$/i.test(transcript)) {
+            stopLiveTalk();
+            return;
+          }
+          sendDirective(transcript);
+        } catch {
+          setLiveCaption('');
+          if (liveTalkOn) scheduleNextListen(800);
+        }
+      };
+
+      whisperRecorder.start(250);
+      const pollVad = () => {
+        if (!liveTalkOn || !whisperRecorder || whisperRecorder.state !== 'recording') return;
+        an.getByteTimeDomainData(td);
+        let sum = 0;
+        for (let i = 0; i < td.length; i++) {
+          const v = (td[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / td.length);
+        window.__swAudioEnergy = Math.min(1, rms * 6.5);
+        const now = performance.now();
+        if (rms > 0.022) {
+          heardVoice = true;
+          lastVoiceTs = now;
+          setLiveCaption('Hearing you...');
+        }
+        if ((heardVoice && now - lastVoiceTs > 1050) || (now - startTs > 11000) || (!heardVoice && now - startTs > 7500)) {
+          try { whisperRecorder.stop(); } catch {}
+          return;
+        }
+        whisperVadRaf = requestAnimationFrame(pollVad);
+      };
+      whisperVadRaf = requestAnimationFrame(pollVad);
     }
 
     function listenOnce() {
-      if (!SpeechRec) { input.focus(); stopLiveTalk(); return; }
-      if (rec) { try { rec.stop(); } catch {} rec = null; }
-      rec = new SpeechRec();
-      rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
-      orbBtn.classList.add('listening');
-      stateLbl.textContent = liveTalkOn ? 'LIVE TALK · LISTENING...' : 'LISTENING...';
-      rec.onresult = (e) => {
-        orbBtn.classList.remove('listening');
-        const h = e.results[0][0].transcript;
+      clearListenTimers();
+      if (!liveTalkOn) return;
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        const msg = 'Live voice chat requires HTTPS on mobile phones. Open the HTTPS Live Tunnel QR from Soundwave OS PHONES tab (or https://rdiaz183.github.io/soundwave-junior/ paired with the HTTPS tunnel).';
+        replyText.textContent = msg;
+        replyToast.style.display = 'block';
+        stopLiveTalk('HTTPS REQUIRED FOR MIC');
+        return;
+      }
+      if (useWhisperFallback || !SpeechRec) {
+        listenViaPcWhisper();
+        return;
+      }
+      if (rec) {
+        try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.abort(); } catch {}
         rec = null;
-        if (/^(?:stop|end|cancel)\s+(?:live\s+)?(?:talk|voice|listening)$/i.test((h || '').trim())) {
+      }
+
+      const inst = new SpeechRec();
+      rec = inst;
+      inst.lang = 'en-US';
+      inst.continuous = false;
+      inst.interimResults = true;
+      inst.maxAlternatives = 1;
+
+      let handledResult = false;
+      let latestInterim = '';
+      let silenceCommitTimer = 0;
+
+      const commitTranscript = (txt) => {
+        if (handledResult) return;
+        handledResult = true;
+        clearTimeout(silenceCommitTimer);
+        orbBtn.classList.remove('listening');
+        if (rec === inst) rec = null;
+        try { inst.stop(); } catch {}
+        const clean = (txt || '').trim();
+        if (!clean) {
+          if (liveTalkOn) scheduleNextListen(320);
+          return;
+        }
+        consecutiveRecErrors = 0;
+        if (/^(?:stop|end|cancel)\s+(?:live\s+)?(?:talk|voice|chat|listening)$/i.test(clean)) {
           stopLiveTalk();
           return;
         }
-        sendDirective(h);
+        sendDirective(clean);
       };
-      rec.onerror = (ev) => {
-        orbBtn.classList.remove('listening');
-        rec = null;
-        if (liveTalkOn && ev && (ev.error === 'no-speech' || ev.error === 'aborted')) {
-          setTimeout(() => { if (liveTalkOn) listenOnce(); }, 500);
-        } else {
-          stopLiveTalk();
+
+      livePhase = 'listening';
+      orbBtn.classList.remove('thinking', 'speaking');
+      orbBtn.classList.add('listening');
+      stateLbl.textContent = 'LIVE · LISTENING...';
+
+      inst.onresult = (e) => {
+        if (rec !== inst || handledResult) return;
+        let finalTxt = '';
+        let interimTxt = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const piece = (e.results[i][0] && e.results[i][0].transcript) || '';
+          if (e.results[i].isFinal) finalTxt += piece;
+          else interimTxt += piece;
+        }
+        if (interimTxt.trim()) {
+          latestInterim = interimTxt.trim();
+          setLiveCaption('YOU: ' + latestInterim);
+          clearTimeout(silenceCommitTimer);
+          silenceCommitTimer = setTimeout(() => {
+            if (!handledResult && latestInterim) commitTranscript(latestInterim);
+          }, 1350);
+        }
+        if (finalTxt.trim()) {
+          setLiveCaption('YOU: ' + finalTxt.trim());
+          commitTranscript(finalTxt.trim());
         }
       };
-      rec.onend = () => { orbBtn.classList.remove('listening'); rec = null; };
-      try { rec.start(); } catch { stopLiveTalk(); }
+
+      inst.onerror = (ev) => {
+        clearTimeout(silenceCommitTimer);
+        if (rec !== inst) return;
+        orbBtn.classList.remove('listening');
+        rec = null;
+        const code = (ev && ev.error) || 'unknown';
+        if (handledResult) return;
+        if (code === 'no-speech' || code === 'aborted') {
+          if (liveTalkOn && livePhase === 'listening') scheduleNextListen(350);
+          return;
+        }
+        if (code === 'service-not-allowed' || code === 'network' || code === 'audio-capture') {
+          // Automatically switch to PC Whisper live mode so phone stays bulletproof!
+          useWhisperFallback = true;
+          if (liveTalkOn) scheduleNextListen(300);
+          return;
+        }
+        if (code === 'not-allowed') {
+          const msg = 'Microphone permission blocked. Tap the lock icon in your browser bar to allow Microphone, then tap LIVE.';
+          replyText.textContent = msg;
+          replyToast.style.display = 'block';
+          stopLiveTalk('ALLOW MIC PERMISSION');
+          return;
+        }
+        consecutiveRecErrors++;
+        if (liveTalkOn && consecutiveRecErrors <= 3) {
+          scheduleNextListen(600);
+        } else {
+          useWhisperFallback = true;
+          if (liveTalkOn) scheduleNextListen(400);
+        }
+      };
+
+      inst.onend = () => {
+        clearTimeout(silenceCommitTimer);
+        if (rec !== inst) return;
+        orbBtn.classList.remove('listening');
+        rec = null;
+        if (handledResult) return;
+        if (latestInterim) {
+          commitTranscript(latestInterim);
+          return;
+        }
+        // CRITICAL FIX for Android Chrome: onend often fires silently after a brief pause -> seamlessly re-arm!
+        if (liveTalkOn && livePhase === 'listening') {
+          scheduleNextListen(300);
+        }
+      };
+
+      try {
+        inst.start();
+      } catch {
+        rec = null;
+        useWhisperFallback = true;
+        if (liveTalkOn) scheduleNextListen(300);
+      }
     }
 
-    function toggleLiveTalk() {
+    function bargeInAndListen() {
       unlockMobileAudio();
-      if (!SpeechRec) { input.focus(); return; }
-      // Gemini-Live-style barge-in: if Soundwave is speaking during Live Talk, tapping core interrupts and listens immediately!
-      if (liveTalkOn && (!voiceAudio.paused || (window.speechSynthesis && window.speechSynthesis.speaking))) {
-        stopAllVoicePlayback();
-        listenOnce();
-        return;
-      }
-      if (liveTalkOn || rec) {
-        stopLiveTalk();
-        return;
-      }
+      turnGen++;
+      if (activeChatCtrl) { try { activeChatCtrl.abort(); } catch {} activeChatCtrl = null; }
+      stopAllVoicePlayback();
+      fetch(api('/api/abort'), { method: 'POST', headers: { 'X-Soundwave-Token': token } }).catch(() => {});
+      setLiveCaption('Listening...');
+      livePhase = 'listening';
+      listenOnce();
+    }
+
+    function startLiveTalk() {
+      unlockMobileAudio();
       liveTalkOn = true;
+      consecutiveRecErrors = 0;
       micBtn.classList.add('live-on');
-      micBtn.textContent = 'ON';
+      micBtn.textContent = 'END';
       stopAllVoicePlayback();
       listenOnce();
     }
-    orbBtn.addEventListener('click', toggleLiveTalk);
-    micBtn.addEventListener('click', toggleLiveTalk);
+
+    // Core Orb Tap: Start Live Talk, OR Instant Gemini-Live Barge-In while Speaking/Thinking, OR send Whisper clip immediately!
+    orbBtn.addEventListener('click', () => {
+      unlockMobileAudio();
+      if (!liveTalkOn) {
+        startLiveTalk();
+        return;
+      }
+      if (isCurrentlySpeaking() || livePhase === 'thinking') {
+        bargeInAndListen();
+        return;
+      }
+      if (whisperRecorder && whisperRecorder.state === 'recording') {
+        try { whisperRecorder.stop(); } catch {}
+        return;
+      }
+      // Already listening in LIVE mode -> gently re-arm fresh listen
+      listenOnce();
+    });
+
+    // LIVE / END Dock Button: Clean explicit toggle for hands-free continuous Live Talk
+    micBtn.addEventListener('click', () => {
+      unlockMobileAudio();
+      if (liveTalkOn) {
+        stopLiveTalk();
+      } else {
+        startLiveTalk();
+      }
+    });
 
     // Reference Image Upload -> Verbatim Replication & Live 3D Studio Sync
     const refInput = document.getElementById('refFileInput');
