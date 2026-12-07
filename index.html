@@ -113,7 +113,7 @@
     }
     .core-wrap {
       position: relative;
-      width: 240px; height: 240px;
+      width: 280px; height: 280px;
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; border: none; background: transparent;
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -121,33 +121,24 @@
     .core-wrap:active { transform: scale(0.96); }
     .core-wrap.listening { transform: scale(1.06); }
     #coreCanvas {
-      position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none;
+      position: absolute; inset: 0; width: 280px; height: 280px; pointer-events: none;
     }
-    .core-orb {
+    .core-emblem {
       position: relative; z-index: 2;
-      width: 122px; height: 122px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--orb) 90%, #fff 10%), #090d1e 82%);
-      border: 1.5px solid color-mix(in srgb, var(--orb) 75%, #fff 25%);
-      box-shadow:
-        0 0 42px color-mix(in srgb, var(--orb) 55%, transparent),
-        0 0 90px color-mix(in srgb, var(--violet) 32%, transparent),
-        inset 0 0 24px rgba(255, 255, 255, 0.22);
-      display: flex; align-items: center; justify-content: center;
-      animation: coreBreath 3.2s ease-in-out infinite;
+      width: 62px; height: 62px; object-fit: contain; pointer-events: none;
+      filter: drop-shadow(0 0 18px var(--orb)) drop-shadow(0 0 36px color-mix(in srgb, var(--orb) 75%, transparent));
+      animation: emblemFloat 3.4s ease-in-out infinite;
     }
-    .core-wrap.listening .core-orb { animation: coreSurge 0.9s ease-in-out infinite; }
-    .core-wrap.thinking .core-orb { animation: coreSurge 1.2s ease-in-out infinite; }
-    @keyframes coreBreath {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 38px color-mix(in srgb, var(--orb) 50%, transparent), inset 0 0 22px rgba(255,255,255,0.2); }
-      50% { transform: scale(1.055); box-shadow: 0 0 68px color-mix(in srgb, var(--orb) 78%, transparent), 0 0 110px rgba(139,92,246,0.38), inset 0 0 28px rgba(255,255,255,0.28); }
+    .core-wrap.listening .core-emblem, .core-wrap.thinking .core-emblem {
+      animation: emblemSurge 0.9s ease-in-out infinite;
     }
-    @keyframes coreSurge {
-      0%, 100% { transform: scale(1.03); box-shadow: 0 0 46px var(--orb), 0 0 90px var(--accent); }
-      50% { transform: scale(1.11); box-shadow: 0 0 78px var(--orb), 0 0 130px var(--accent); }
+    @keyframes emblemFloat {
+      0%, 100% { transform: scale(1); opacity: 0.94; }
+      50% { transform: scale(1.08); opacity: 1; }
     }
-    .core-orb img {
-      width: 56px; height: 56px; object-fit: contain; pointer-events: none;
-      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.45));
+    @keyframes emblemSurge {
+      0%, 100% { transform: scale(1.04); filter: drop-shadow(0 0 22px var(--orb)) drop-shadow(0 0 44px #fff); }
+      50% { transform: scale(1.16); filter: drop-shadow(0 0 32px var(--orb)) drop-shadow(0 0 60px var(--accent)); }
     }
     .state-lbl {
       font-size: 11px; letter-spacing: 0.22em; color: rgba(226, 232, 240, 0.78);
@@ -329,10 +320,8 @@
 
     <main class="stage">
       <button id="orbBtn" class="core-wrap" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
-        <canvas id="coreCanvas" width="240" height="240"></canvas>
-        <div class="core-orb">
-          <img src="./decepticon-logo.png" alt="Soundwave Core" />
-        </div>
+        <canvas id="coreCanvas" width="280" height="280"></canvas>
+        <img class="core-emblem" src="./decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
       <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE TO SPEAK</div>
       <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
@@ -387,9 +376,26 @@
       const cctx = cc.getContext('2d');
       let t = 0;
 
+      // Pre-generate 3D Galaxy Central Brain Particle Halo (mirrors Galaxy3D.jsx makeParticleHalo)
+      const haloPts = Array.from({ length: 170 }, () => {
+        const u = Math.random(), v = Math.random();
+        const theta = u * 2 * Math.PI;
+        const phi = Math.acos(2 * v - 1);
+        const rad = 82 + Math.random() * 34;
+        return { theta, phi, rad, speed: 0.25 + Math.random() * 0.45, sz: 0.9 + Math.random() * 1.5 };
+      });
+
+      // Helper to parse CSS hex color into r,g,b for smooth holographic blending
+      function hexToRgb(hex) {
+        const h = (hex || '#00e5ff').replace('#', '').trim();
+        if (h.length === 3) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
+        if (h.length === 6) return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+        return [0, 229, 255];
+      }
+
       function frame() {
         requestAnimationFrame(frame);
-        // Draw drifting starfield
+        // Draw subtle drifting starfield
         sctx.clearRect(0, 0, sc.width, sc.height);
         for (const st of stars) {
           st.a += st.s;
@@ -402,56 +408,115 @@
           sctx.fill();
         }
 
-        // Draw animated pulsing Soundwave Core orbital arcs & frequency ticks
+        // Draw 3D Galaxy Central Brain: Wave-Mesh Holographic Sphere + 3D Particle Halo + Tilted Gimbal Rings
         const orbWrap = document.getElementById('orbBtn');
         const active = orbWrap.classList.contains('listening') || orbWrap.classList.contains('thinking');
-        t += active ? 0.05 : 0.018;
-        const orbCol = getComputedStyle(document.documentElement).getPropertyValue('--orb').trim() || '#ff5733';
-        const accCol = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
+        t += active ? 0.042 : 0.016;
+        const orbHex = getComputedStyle(document.documentElement).getPropertyValue('--orb').trim() || '#00e5ff';
+        const accHex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
+        const [r, g, b] = hexToRgb(orbHex);
+        const [ar, ag, ab] = hexToRgb(accHex);
+        const cx = 140, cy = 140;
 
-        cctx.clearRect(0, 0, 240, 240);
-        cctx.save();
-        cctx.translate(120, 120);
+        cctx.clearRect(0, 0, 280, 280);
 
-        // Outer rotating segmented orbital ring
-        cctx.save();
-        cctx.rotate(t * 0.45);
-        cctx.strokeStyle = accCol;
-        cctx.globalAlpha = active ? 0.85 : 0.52;
-        cctx.lineWidth = 1.8;
-        for (let i = 0; i < 6; i++) {
-          cctx.beginPath();
-          cctx.arc(0, 0, 108, (i * Math.PI) / 3 + 0.16, ((i + 1) * Math.PI) / 3 - 0.16);
-          cctx.stroke();
-        }
-        cctx.restore();
-
-        // Counter-rotating audio equalizer ticks
-        cctx.save();
-        cctx.rotate(-t * 0.65);
-        for (let i = 0; i < 48; i++) {
-          const ang = (i / 48) * Math.PI * 2;
-          const wave = Math.abs(Math.sin(t * (active ? 5.5 : 2.1) + i * 0.55));
-          const r1 = 80;
-          const r2 = 85 + wave * (active ? 18 : 8);
-          cctx.strokeStyle = i % 2 === 0 ? orbCol : accCol;
-          cctx.globalAlpha = active ? 0.9 : 0.62;
-          cctx.lineWidth = 2;
-          cctx.beginPath();
-          cctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-          cctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
-          cctx.stroke();
-        }
-        cctx.restore();
-
-        // Subtle inner halo ring
-        cctx.strokeStyle = orbCol;
-        cctx.globalAlpha = 0.4;
-        cctx.lineWidth = 1.2;
+        // 1. Deep volumetric radial core aura (matches desktop solid core glow)
+        const aura = cctx.createRadialGradient(cx, cy, 8, cx, cy, 128);
+        aura.addColorStop(0, `rgba(${r},${g},${b},${active ? 0.52 : 0.34})`);
+        aura.addColorStop(0.5, `rgba(${r},${g},${b},${active ? 0.22 : 0.12})`);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        cctx.fillStyle = aura;
         cctx.beginPath();
-        cctx.arc(0, 0, 72 + Math.sin(t * 2.5) * (active ? 4 : 2), 0, Math.PI * 2);
-        cctx.stroke();
-        cctx.restore();
+        cctx.arc(cx, cy, 128, 0, Math.PI * 2);
+        cctx.fill();
+
+        // 2. 3D Holographic Wave-Mesh Central Brain Sphere (latitude + longitude wave ripples)
+        const baseR = 70;
+        const amp = active ? 7.5 : 3.2;
+        const rotY = t * 0.55;
+        const rotX = 0.36 + Math.sin(t * 0.4) * 0.14;
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+        function proj3D(x, y, z) {
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+          const scale = 300 / (300 - z2);
+          return { sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2 };
+        }
+
+        // Latitude wave rings
+        for (let lat = -5; lat <= 5; lat++) {
+          const phi = (lat / 6) * (Math.PI / 2);
+          cctx.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const th = (i / 40) * Math.PI * 2;
+            const wave = Math.sin(th * 3 + t * 2.6 + phi * 2) * amp;
+            const rr = baseR + wave;
+            const x = rr * Math.cos(phi) * Math.cos(th);
+            const y = rr * Math.sin(phi);
+            const z = rr * Math.cos(phi) * Math.sin(th);
+            const p = proj3D(x, y, z);
+            if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
+          }
+          cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.52 : 0.32})`;
+          cctx.lineWidth = 1.05;
+          cctx.stroke();
+        }
+        // Longitude meridian arcs
+        for (let lon = 0; lon < 10; lon++) {
+          const th = (lon / 10) * Math.PI * 2;
+          cctx.beginPath();
+          for (let i = 0; i <= 32; i++) {
+            const phi = -Math.PI / 2 + (i / 32) * Math.PI;
+            const wave = Math.cos(phi * 4 - t * 2.4 + th * 2) * amp;
+            const rr = baseR + wave;
+            const x = rr * Math.cos(phi) * Math.cos(th);
+            const y = rr * Math.sin(phi);
+            const z = rr * Math.cos(phi) * Math.sin(th);
+            const p = proj3D(x, y, z);
+            if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
+          }
+          cctx.strokeStyle = `rgba(${r},${g},${b},${active ? 0.42 : 0.24})`;
+          cctx.lineWidth = 0.9;
+          cctx.stroke();
+        }
+
+        // 3. Multi-axis Tilted 3D Gyroscope Gimbal Rings
+        for (let gIdx = 0; gIdx < 2; gIdx++) {
+          const tiltA = gIdx === 0 ? 0.58 : -0.62;
+          const spin = t * (gIdx === 0 ? 0.7 : -0.52);
+          const ringR = gIdx === 0 ? 104 : 118;
+          cctx.beginPath();
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * Math.PI * 2 + spin;
+            const x0 = Math.cos(a) * ringR;
+            const y0 = Math.sin(a) * ringR * Math.sin(tiltA);
+            const z0 = Math.sin(a) * ringR * Math.cos(tiltA);
+            const p = proj3D(x0, y0, z0);
+            if (i === 0) cctx.moveTo(p.sx, p.sy); else cctx.lineTo(p.sx, p.sy);
+          }
+          cctx.strokeStyle = gIdx === 0 ? `rgba(${r},${g},${b},${active ? 0.8 : 0.48})` : `rgba(${ar},${ag},${ab},${active ? 0.65 : 0.34})`;
+          cctx.lineWidth = gIdx === 0 ? 1.5 : 1.1;
+          cctx.stroke();
+        }
+
+        // 4. Orbiting 3D Luminous Particle Halo (same volumetric particle cloud as Galaxy3D central brain)
+        for (const pt of haloPts) {
+          const th = pt.theta + t * pt.speed * (active ? 1.8 : 0.7);
+          const rr = pt.rad + Math.sin(t * 2.2 + pt.phi * 3) * (active ? 6 : 2.5);
+          const x = rr * Math.sin(pt.phi) * Math.cos(th);
+          const y = rr * Math.cos(pt.phi);
+          const z = rr * Math.sin(pt.phi) * Math.sin(th);
+          const p = proj3D(x, y, z);
+          const depthAlpha = Math.max(0.15, Math.min(0.95, (p.z + 120) / 220));
+          cctx.fillStyle = `rgba(${r},${g},${b},${(depthAlpha * (active ? 0.95 : 0.75)).toFixed(2)})`;
+          cctx.beginPath();
+          cctx.arc(p.sx, p.sy, pt.sz * (p.z > 0 ? 1.2 : 0.8), 0, Math.PI * 2);
+          cctx.fill();
+        }
       }
       frame();
     })();
@@ -696,7 +761,23 @@
       }
     }
 
+    function syncLiveCoreColor() {
+      // Live-sync color changes directly from Desktop Soundwave OS (/api/self/ui + /api/autonomy/status)
+      const THEME_HEX = {
+        jarvis_blue: '#00E5FF', jarvis: '#F59E0B', decepticon: '#8B5CF6',
+        cyan: '#06B6D4', magenta: '#EC4899', emerald: '#10B981',
+        crimson: '#EF4444', cybertron: '#EAB308', energon: '#A855F7'
+      };
+      fetch(api('/api/self/ui')).then(r => r.ok ? r.json() : null).then(ov => {
+        if (!ov) return;
+        const c = ov.coreColor || ov.orb_color || THEME_HEX[ov.theme] || '';
+        if (c) document.documentElement.style.setProperty('--orb', c);
+        if (ov.accent || ov.accent_color) document.documentElement.style.setProperty('--accent', ov.accent || ov.accent_color);
+      }).catch(() => {});
+    }
+
     function syncWithHomePc() {
+      syncLiveCoreColor();
       fetch(api('/api/autonomy/status')).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
         const id = d.chosen_identity || {};
         if (id.orb_color) document.documentElement.style.setProperty('--orb', id.orb_color);
@@ -727,6 +808,7 @@
       checkLiveAutoUpdate();
     }
     syncWithHomePc();
+    setInterval(syncLiveCoreColor, 5000);
     setInterval(checkLiveAutoUpdate, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveAutoUpdate(); });
 
