@@ -11,6 +11,7 @@
   <link rel="icon" href="./decepticon-logo.png" />
   <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
   <style>
     :root {
@@ -212,9 +213,17 @@
       max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain;
       background: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
     }
-    .media-body video, .media-body iframe {
+    .media-body video, .media-body iframe, .media-body model-viewer {
       width: 100%; height: 100%; min-height: 280px; border: none; border-radius: 14px; background: #000;
     }
+    .asset-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+    }
+    .asset-meta { min-width: 0; flex: 1; }
+    .asset-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .asset-sub { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .media-actions {
       display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
     }
@@ -347,12 +356,16 @@
   <div id="logDrawer" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="log-sheet">
       <div class="media-hdr">
-        <span class="media-title">LIVE CHAT HISTORY</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="tabChatBtn" class="hdr-btn kids" onclick="switchDrawerTab('chat')">CHAT LOG</button>
+          <button id="tabAssetsBtn" class="hdr-btn" onclick="switchDrawerTab('assets')">PC ASSETS</button>
+        </div>
         <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open')">Close</button>
       </div>
       <div id="feed" class="feed">
-        <div class="msg ai">Soundwave online. Ask by voice or text for pictures, coloring pages, videos, games, 3D models, or any PC command.</div>
+        <div class="msg ai">Soundwave online. Ask by voice or text for pictures, coloring pages, videos, games, apps, 3D models, or any PC command — everything mirrors live here.</div>
       </div>
+      <div id="assetsFeed" class="feed" style="display:none;"></div>
     </div>
   </div>
 
@@ -360,7 +373,7 @@
     <header>
       <div class="brand">
         <img src="./decepticon-logo.png" alt="Soundwave" />
-        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.15</span></h1>
+        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.16</span></h1>
       </div>
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Gemini-Style Studio or Device Voice">ORION</button>
@@ -398,8 +411,8 @@
     </main>
 
     <form id="cmdForm" class="dock">
-      <input id="refFileInput" type="file" accept="image/*" style="display:none;" />
-      <button type="button" id="refImgBtn" class="mic-btn" style="min-width:40px;padding:0 10px;" title="Upload Reference Image to Replicate Verbatim" aria-label="Upload Reference Image">+</button>
+      <input id="refFileInput" type="file" accept="image/*,video/*,.pdf,.txt,.md,.json,.html,.js,.py,.glb" style="display:none;" />
+      <button type="button" id="refImgBtn" class="mic-btn" style="min-width:40px;padding:0 10px;" title="Upload Phone Photo or File for Soundwave to Edit / Replicate" aria-label="Upload Phone File">+</button>
       <button type="button" id="micBtn" class="mic-btn" aria-label="Toggle Continuous Live Talk">LIVE</button>
       <input id="cmdInput" type="text" placeholder="Ask Soundwave..." autocomplete="off" />
       <button type="submit">SEND</button>
@@ -726,28 +739,47 @@
         dl.target = '_blank';
         dl.textContent = 'Save to Phone';
         mediaActions.appendChild(dl);
-      } else if (kind === 'game') {
+      } else if (kind === 'game' || kind === 'app' || /\.html?$/i.test(fname)) {
         const ifr = document.createElement('iframe');
         ifr.src = resolvedUrl;
-        ifr.allow = 'autoplay; fullscreen';
+        ifr.allow = 'autoplay; fullscreen; gamepad; accelerometer; gyroscope';
         mediaBody.appendChild(ifr);
         const openBtn = document.createElement('a');
         openBtn.className = 'media-btn primary';
         openBtn.href = resolvedUrl;
         openBtn.target = '_blank';
-        openBtn.textContent = 'Full Screen';
+        openBtn.textContent = 'Play Full Screen';
         mediaActions.appendChild(openBtn);
-      } else if (kind === 'file' || kind === '3d' || kind === 'project') {
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'media-btn';
+        saveBtn.textContent = 'Save Game/App to Phone';
+        saveBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname.endsWith('.html') ? fname : (fname + '.html'), title);
+        mediaActions.appendChild(saveBtn);
+      } else if (kind === '3d' || /\.glb$/i.test(fname)) {
+        const mv = document.createElement('model-viewer');
+        mv.setAttribute('src', resolvedUrl);
+        mv.setAttribute('alt', title);
+        mv.setAttribute('camera-controls', '');
+        mv.setAttribute('auto-rotate', '');
+        mv.setAttribute('ar', '');
+        mv.setAttribute('shadow-intensity', '1');
+        mv.style.background = 'radial-gradient(circle, #111b33 0%, #03050c 100%)';
+        mediaBody.appendChild(mv);
+        const dlBtn = document.createElement('button');
+        dlBtn.className = 'media-btn primary';
+        dlBtn.textContent = 'Save 3D Model to Phone';
+        dlBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
+        mediaActions.appendChild(dlBtn);
+      } else if (kind === 'file' || kind === 'project') {
         const card = document.createElement('div');
         card.style.cssText = 'padding:18px;text-align:center;color:#e2e8f0;font-size:14px;line-height:1.5;';
         card.innerHTML = `<div style="font-size:28px;margin-bottom:8px;">📦</div><div style="font-weight:700;margin-bottom:6px;">${title}</div><div style="font-family:monospace;font-size:12px;color:#94a3b8;word-break:break-all;">${item.path || resolvedUrl || 'Saved in Soundwave_Generated on your PC'}</div>`;
         mediaBody.appendChild(card);
         if (resolvedUrl) {
-          const openBtn = document.createElement('a');
+          const openBtn = document.createElement('button');
           openBtn.className = 'media-btn primary';
-          openBtn.href = resolvedUrl;
-          openBtn.target = '_blank';
-          openBtn.textContent = 'Open / Download';
+          openBtn.textContent = 'Save / Share to Phone';
+          openBtn.onclick = () => shareOrSaveToPhone(resolvedUrl, fname, title);
           mediaActions.appendChild(openBtn);
         }
       } else {
@@ -892,10 +924,91 @@
       }).catch(() => {});
     }
 
+    let mirrorWs = null;
+    let mirrorWsTimer = 0;
+    function connectDesktopMirrorWs() {
+      try {
+        if (mirrorWs && (mirrorWs.readyState === WebSocket.OPEN || mirrorWs.readyState === WebSocket.CONNECTING)) return;
+        const base = apiBase || location.origin;
+        if (!/^https?:\/\//i.test(base)) return;
+        const wsUrl = base.replace(/^http/i, 'ws').replace(/\/$/, '') + '/ws';
+        const ws = new WebSocket(wsUrl);
+        mirrorWs = ws;
+        ws.onmessage = (ev) => {
+          let msg = null;
+          try { msg = JSON.parse(ev.data); } catch {}
+          if (!msg) return;
+          if (msg.type === 'media' && Array.isArray(msg.media) && msg.media.length) {
+            replyToast.style.display = 'none';
+            showMediaInCenter(msg.media);
+          } else if (msg.type === 'ui_update' && msg.saved) {
+            const ov = msg.saved;
+            setOrbThemeColors(ov.coreColor || ov.orb_color || '', ov.accent || ov.accent_color || '');
+          } else if (msg.type === 'mobile_update') {
+            checkLiveAutoUpdate();
+          }
+        };
+        ws.onclose = () => {
+          if (mirrorWs === ws) mirrorWs = null;
+          clearTimeout(mirrorWsTimer);
+          mirrorWsTimer = setTimeout(connectDesktopMirrorWs, 4500);
+        };
+        ws.onerror = () => { try { ws.close(); } catch {} };
+      } catch {}
+    }
+
+    function switchDrawerTab(tab) {
+      const isAssets = tab === 'assets';
+      document.getElementById('tabChatBtn').classList.toggle('kids', !isAssets);
+      document.getElementById('tabAssetsBtn').classList.toggle('kids', isAssets);
+      document.getElementById('feed').style.display = isAssets ? 'none' : 'flex';
+      document.getElementById('assetsFeed').style.display = isAssets ? 'flex' : 'none';
+      if (isAssets) loadPcAssetsList();
+    }
+
+    async function loadPcAssetsList() {
+      const box = document.getElementById('assetsFeed');
+      box.innerHTML = '<div class="msg ai">Loading PC assets from Soundwave_Generated...</div>';
+      try {
+        const r = await fetch(api('/api/generated'), { cache: 'no-store' });
+        const d = await r.json();
+        const items = (d && Array.isArray(d.items)) ? d.items.slice(0, 40) : [];
+        if (!items.length) {
+          box.innerHTML = '<div class="msg ai">No generated images, videos, games, apps, or 3D models yet. Ask Soundwave to create one!</div>';
+          return;
+        }
+        box.innerHTML = '';
+        for (const it of items) {
+          const name = it.name || it.filename || 'Asset';
+          const ext = (name.split('.').pop() || '').toLowerCase();
+          const kind = ['png','jpg','jpeg','webp','gif'].includes(ext) ? 'image'
+            : ['mp4','webm','mov'].includes(ext) ? 'video'
+            : ['html','htm'].includes(ext) ? 'game'
+            : ['glb','gltf'].includes(ext) ? '3d' : 'file';
+          const url = '/api/generated/file?path=' + encodeURIComponent(it.path || name);
+          const row = document.createElement('div');
+          row.className = 'asset-row';
+          row.innerHTML = `<div class="asset-meta"><div class="asset-name">${name}</div><div class="asset-sub">${kind} · ${it.folder || 'PC'}</div></div>`;
+          const btn = document.createElement('button');
+          btn.className = 'hdr-btn kids';
+          btn.textContent = (kind === 'game') ? 'PLAY' : 'OPEN';
+          btn.onclick = () => {
+            document.getElementById('logDrawer').classList.remove('open');
+            showMediaInCenter([{ kind, title: name, filename: name, path: it.path || '', url }]);
+          };
+          row.appendChild(btn);
+          box.appendChild(row);
+        }
+      } catch {
+        box.innerHTML = '<div class="msg ai">Could not load PC assets right now. Check HOST link.</div>';
+      }
+    }
+
     async function syncWithHomePc() {
       await autoDiscoverWorkingHost();
       checkMixedContentWarning();
       syncLiveCoreColor();
+      connectDesktopMirrorWs();
       fetch(api('/api/autonomy/status')).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
         const id = d.chosen_identity || {};
         setOrbThemeColors(id.orb_color || '', id.accent_color || '');
@@ -2042,38 +2155,62 @@
       }
     });
 
-    // Reference Image Upload -> Verbatim Replication & Live 3D Studio Sync
+    // Universal Phone File & Photo Upload -> Replicate Images OR Send Any Phone File to Soundwave to Edit & Return!
     const refInput = document.getElementById('refFileInput');
     document.getElementById('refImgBtn').addEventListener('click', () => refInput.click());
     refInput.addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
-      const mode = /color/i.test(input.value || '') ? 'coloring' : 'verbatim';
+      const isImg = /^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|gif)$/i.test(f.name || '');
+      const userNote = (input.value || '').trim();
       orbBtn.classList.add('thinking');
-      stateLbl.textContent = 'REPLICATING IMAGE ON HOME PC...';
+      stateLbl.textContent = isImg ? 'UPLOADING & REPLICATING ON PC...' : 'SENDING PHONE FILE TO SOUNDWAVE...';
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const res = await fetch(api('/api/media/replicate'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
-            body: JSON.stringify({ image_base64: reader.result, mode, profile: userProfile, source: 'mobile' })
-          });
-          const data = await res.json();
-          if (data.ok && Array.isArray(data.media) && data.media.length) {
-            appendMsg('Reference image replicated (' + mode + ').', 'ai');
-            replyToast.style.display = 'none';
-            showMediaInCenter(data.media);
+          if (isImg && !/\b(edit|save|upload|send|modify)\b/i.test(userNote)) {
+            const mode = /color/i.test(userNote) ? 'coloring' : 'verbatim';
+            const res = await fetch(api('/api/media/replicate'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+              body: JSON.stringify({ image_base64: reader.result, mode, profile: userProfile, source: 'mobile' })
+            });
+            const data = await res.json();
+            if (data.ok && Array.isArray(data.media) && data.media.length) {
+              appendMsg('Reference image replicated (' + mode + ').', 'ai');
+              replyToast.style.display = 'none';
+              showMediaInCenter(data.media);
+            } else {
+              replyText.textContent = data.error || 'Could not replicate image.';
+              replyToast.style.display = 'block';
+            }
           } else {
-            replyText.textContent = data.error || 'Could not replicate image.';
-            replyToast.style.display = 'block';
+            const res = await fetch(api('/api/mobile/upload-file'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+              body: JSON.stringify({ filename: f.name, data_base64: reader.result })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              appendMsg('Uploaded phone file to Soundwave: ' + data.filename, 'user');
+              if (userNote) {
+                input.value = '';
+                sendDirective(userNote + ' using file ' + data.path);
+              } else if (Array.isArray(data.media) && data.media.length) {
+                replyToast.style.display = 'none';
+                showMediaInCenter(data.media);
+              }
+            } else {
+              replyText.textContent = data.error || 'Could not upload file to PC.';
+              replyToast.style.display = 'block';
+            }
           }
         } catch {
-          replyText.textContent = 'Could not reach Home PC to replicate image.';
+          replyText.textContent = 'Could not reach Home PC to upload file.';
           replyToast.style.display = 'block';
         } finally {
           orbBtn.classList.remove('thinking');
-          stateLbl.textContent = 'STANDBY · TAP CORE TO SPEAK';
+          stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
           refInput.value = '';
         }
       };
