@@ -15,13 +15,13 @@
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
   <style>
     :root {
-      --bg: #03050c;
+      --bg: #000000;
       --orb: #8b5cf6;
       --accent: #38bdf8;
       --violet: #8b5cf6;
-      --glass: rgba(12, 18, 32, 0.62);
-      --glass-strong: rgba(10, 15, 28, 0.88);
-      --border: rgba(255, 255, 255, 0.12);
+      --glass: rgba(8, 12, 24, 0.78);
+      --glass-strong: rgba(4, 7, 16, 0.94);
+      --border: rgba(56, 189, 248, 0.26);
       --text: #f8fafc;
       --muted: #94a3b8;
       --ok: #34d399;
@@ -382,7 +382,9 @@
         <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.19</span></h1>
       </div>
       <div class="hdr-actions">
-        <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="Choose Gemini-Style Studio or Device Voice">ORION</button>
+        <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder Active">G1</button>
+        <button id="swarmPillBtn" class="hdr-btn" onclick="sendOrder('deploy full swarm status')" title="SWARM Cassette Deck">SWARM</button>
+        <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
         <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open')" title="Chat History">LOG</button>
         <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
