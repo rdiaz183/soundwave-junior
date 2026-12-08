@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.29",
+  "version": "1.1.30",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-07 23:26:30",
+  "updated_at": "2026-12-07 23:50:34",
   "active_tunnel_url": "https://captain-martin-tool-compensation.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }

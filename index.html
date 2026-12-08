@@ -383,6 +383,7 @@
       </div>
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder Active">G1</button>
+        <button id="gamesBtn" class="hdr-btn" style="border-color:rgba(56,189,248,0.6);color:#7dd3fc;" onclick="window.open(api('/api/generated/file?path=' + encodeURIComponent('C:\\\\Users\\\\rdiaz\\\\Documents\\\\Soundwave_Generated\\\\Temple_Runner_PC_App\\\\TempleRunnerPC.html')), '_blank')" title="1-Click Launch Playable Games (Temple Runner)">PLAY</button>
         <button id="swarmPillBtn" class="hdr-btn" onclick="sendOrder('deploy full swarm status')" title="SWARM Cassette Deck">SWARM</button>
         <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
