@@ -1387,16 +1387,16 @@
       activeTtsCtrls.add(ctrl);
       const timer = setTimeout(() => ctrl.abort(), 9000);
       try {
-        const r = await fetch(api('/api/mobile/tts/neural'), {
+        const r = await fetch(api('/api/mobile/tts'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
-          body: JSON.stringify({ text, voice: studioVoiceId, rate: voiceRate }),
+          body: JSON.stringify({ text, voice: 'piper_g1_vocoder', rate: voiceRate }),
           signal: ctrl.signal
         });
         clearTimeout(timer);
         activeTtsCtrls.delete(ctrl);
         if (myGen !== speakGen || !r.ok) return null;
-        const ct = r.headers.get('content-type') || 'audio/mpeg';
+        const ct = r.headers.get('content-type') || 'audio/wav';
         const ab = await r.arrayBuffer();
         if (!ab || ab.byteLength < 200) return null;
         return { ab, ct };
