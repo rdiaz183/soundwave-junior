@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.34",
+  "version": "1.1.35",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-08 05:30:16",
-  "active_tunnel_url": "https://peripheral-digest-disclaimers-saint.trycloudflare.com",
+  "updated_at": "2026-12-08 05:50:10",
+  "active_tunnel_url": "https://quilt-plastics-semester-utilization.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
