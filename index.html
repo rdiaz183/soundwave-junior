@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -56,15 +56,19 @@
         radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.12) 0%, transparent 45%);
     }
 
-    /* Ultra-Clean 3-Row Full-Bleed Layout: Minimal Top Bar | Open Center Core Stage | Minimal Floating Mic/Chat Dock */
+    /* Ultra-Clean 3-Row Full-Bleed Dynamic Layout: Adapts Fluidly to Any Phone, Foldable, Tablet, Chromebook, or Laptop */
     .app {
       position: relative; z-index: 2;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      width: 100%; height: 100dvh; max-width: 960px; margin: 0 auto;
-      padding: max(env(safe-area-inset-top, 10px), 10px) 12px max(env(safe-area-inset-bottom, 12px), 12px);
-      gap: 10px;
+      width: 100%; height: 100dvh; max-height: 100dvh; max-width: min(100vw, 1040px); margin: 0 auto;
+      padding:
+        max(env(safe-area-inset-top, 8px), 8px)
+        max(env(safe-area-inset-right, 10px), 10px)
+        max(env(safe-area-inset-bottom, 10px), 10px)
+        max(env(safe-area-inset-left, 10px), 10px);
+      gap: clamp(6px, 1.4dvh, 12px);
       overflow: hidden;
     }
     .app > * { min-width: 0; max-width: 100%; }
@@ -117,7 +121,8 @@
     }
     .core-wrap {
       position: relative;
-      width: clamp(168px, 44vmin, 280px); height: clamp(168px, 44vmin, 280px);
+      width: clamp(118px, min(46vw, 35dvh), 280px);
+      height: clamp(118px, min(46vw, 35dvh), 280px);
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; border: none; background: transparent;
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -129,7 +134,9 @@
     }
     .core-emblem {
       position: relative; z-index: 2;
-      width: clamp(44px, 11vmin, 64px); height: clamp(44px, 11vmin, 64px); object-fit: contain; pointer-events: none;
+      width: clamp(36px, min(14vw, 11dvh), 68px);
+      height: clamp(36px, min(14vw, 11dvh), 68px);
+      object-fit: contain; pointer-events: none;
       filter: drop-shadow(0 0 18px var(--orb)) drop-shadow(0 0 36px color-mix(in srgb, var(--orb) 75%, transparent));
       animation: emblemFloat 3.4s ease-in-out infinite;
     }
@@ -323,11 +330,14 @@
       gap: 8px; width: 100%; max-width: 520px; margin: 0 auto;
     }
     @media (max-width: 440px) {
-      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-      .cap-tile { padding: 10px 6px; border-radius: 16px; min-height: 44px; }
+      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .cap-tile { padding: 8px 4px; border-radius: 14px; min-height: 40px; }
       .sphere-orb-btn { padding: 6px 11px; font-size: 10px; }
       .brand h1 { font-size: 10px; }
-      .hdr-btn { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 10px; }
+      .hdr-btn { min-height: 34px; min-width: 34px; padding: 0 9px; font-size: 10px; }
+      .dock { padding: 4px; gap: 4px; }
+      .dock input { min-height: 42px; font-size: 15px; padding: 0 6px; }
+      .dock button { min-height: 42px; min-width: 40px; padding: 0 11px; font-size: 11px; }
     }
     /* Built-in Mobile Device Rotation: Adaptive Landscape Layout (Zero Clipping on Rotated Phones & Tablets) */
     @media (orientation: landscape) and (max-height: 560px) {
@@ -341,13 +351,13 @@
       .app > header { grid-column: 1 / -1; padding: 4px 10px; }
       .app > main.stage { grid-column: 1; grid-row: 2; gap: 6px; }
       .app > div:last-of-type { grid-column: 2; grid-row: 2; justify-content: center; }
-      .core-wrap { width: clamp(104px, 34dvh, 168px); height: clamp(104px, 34dvh, 168px); }
-      .core-emblem { width: clamp(32px, 10dvh, 48px); height: clamp(32px, 10dvh, 48px); }
+      .core-wrap { width: clamp(104px, 36dvh, 168px); height: clamp(104px, 36dvh, 168px); }
+      .core-emblem { width: clamp(32px, 11dvh, 48px); height: clamp(32px, 11dvh, 48px); }
       .state-lbl { font-size: 9.5px; }
       .sphere-bar { gap: 5px; max-height: 68px; overflow-y: auto; }
       .sphere-orb-btn { padding: 4px 9px; font-size: 9.5px; }
-      .cap-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .cap-tile { padding: 7px 6px; }
+      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .cap-tile { padding: 7px 4px; }
       .dock input { min-height: 40px; }
     }
     .cap-tile {
@@ -527,7 +537,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   <div class="nebula"></div>
 
   <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#03050c;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
-    <img src="/decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <img src="./decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.22em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
     <p style="color:#94a3b8;font-size:14px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to link to your home PC Soundwave OS.</p>
     <div id="gSignInBtn"></div>
@@ -558,7 +568,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
   <!-- Native Device Biometric / PIN Unlock Overlay (when enabled by mobile user) -->
   <div id="biometricLockGate" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(2,5,14,0.97);backdrop-filter:blur(20px);align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;text-align:center;">
-    <img src="/decepticon-logo.png" alt="Soundwave Lock" style="width:72px;height:72px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <img src="./decepticon-logo.png" alt="Soundwave Lock" style="width:72px;height:72px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.2em;font-size:18px;">SOUNDWAVE DEVICE LOCK</h2>
     <p style="font-size:13px;color:var(--muted);max-width:300px;">Verify with your phone's built-in Face ID, Fingerprint, Passkey, or Device PIN to unlock Soundwave.</p>
     <button type="button" class="install-cta" style="min-height:46px;padding:0 24px;font-size:12px;" onclick="unlockWithDeviceBiometric()">UNLOCK WITH DEVICE SECURITY</button>
@@ -651,7 +661,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   <div class="app">
     <header>
       <div class="brand">
-        <img src="/decepticon-logo.png" alt="Soundwave" />
+        <img src="./decepticon-logo.png" alt="Soundwave" />
         <h1>SOUNDWAVE</h1>
       </div>
       <div class="hdr-actions">
@@ -665,7 +675,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     <main class="stage">
       <button id="orbBtn" class="core-wrap" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
         <canvas id="coreCanvas" width="280" height="280"></canvas>
-        <img class="core-emblem" src="/decepticon-logo.png" alt="Soundwave Central Brain" />
+        <img class="core-emblem" src="./decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
       <div id="stateLbl" class="state-lbl" style="min-height:14px;"></div>
       <div id="liveCaption" class="live-caption"></div>
@@ -3015,7 +3025,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     }
     setTimeout(refreshMobileGoogleStatus, 1400);
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
