@@ -1,4 +1,4 @@
-const CACHE = 'soundwave-junior-v1.1.52';
+const CACHE = 'soundwave-junior-v1.1.53';
 const SHELL = ['./', './index.html', './manifest.json', './decepticon-logo.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
