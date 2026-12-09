@@ -313,10 +313,17 @@
     .sphere-card-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .sphere-card-sub { font-size: 10px; color: var(--muted); font-family: monospace; }
 
-    /* Spatial v3.0 Mobile Capability Deck (Streamlined 4-Tile Command Grid) */
+    /* Spatial v3.0 Mobile Capability Deck (Responsive: 2x2 comfortable touch grid on narrow phones, 4-across on wider screens) */
     .cap-deck {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 7px; width: 100%; max-width: 560px; margin: 0 auto;
+    }
+    @media (max-width: 440px) {
+      .cap-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .cap-tile { padding: 8px 6px; border-radius: 14px; }
+      .sphere-orb-btn { padding: 6px 11px; font-size: 10px; }
+      .brand h1 { font-size: 9.5px; }
+      .hdr-btn { min-height: 32px; min-width: 32px; padding: 0 6px; font-size: 9px; }
     }
     .cap-tile {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
