@@ -1599,7 +1599,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     let audioUnlocked = false;
     let energyRaf = 0;
     let cachedVoices = [];
-    let voiceEngine = localStorage.getItem('sw_voice_engine_v3') || 'g1'; // 'g1' (default unified 1984 G1 vocoder) | 'studio' | 'device'
+    let voiceEngine = localStorage.getItem('sw_voice_engine_v4') || 'g1'; // 'g1' (default unified 1984 G1 vocoder) | 'studio' | 'device'
     let studioVoiceId = localStorage.getItem('sw_studio_voice_v2') || 'orion';
     let selectedVoiceName = localStorage.getItem('sw_phone_voice') || '';
     // Default pitch MUST be 1.00 — shifting pitch degrades neural audio
@@ -1753,7 +1753,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
       voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
-      localStorage.setItem('sw_voice_engine_v3', voiceEngine);
+      localStorage.setItem('sw_voice_engine_v4', voiceEngine);
       localStorage.setItem('sw_studio_voice_v2', studioVoiceId);
       localStorage.setItem('sw_phone_voice', selectedVoiceName);
       localStorage.setItem('sw_phone_pitch_v2', String(voicePitch));
