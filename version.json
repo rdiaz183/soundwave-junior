@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.44",
+  "version": "1.1.45",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-08 22:12:17",
-  "active_tunnel_url": "https://oasis-replied-venues-fantasy.trycloudflare.com",
+  "updated_at": "2026-12-09 00:12:34",
+  "active_tunnel_url": "https://jesse-lexington-bargain-nuclear.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
