@@ -816,8 +816,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       let wakeActive = false;
       let wakePaused = false;
       let wakeTimer = 0;
-      async function keepAwake() {
-        try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {}
+      function keepAwake() {
+        // Respect the phone's exact native lock-screen timeout (zero artificial WakeLock override!)
       }
       function stopWakeNow() {
         wakePaused = true;
