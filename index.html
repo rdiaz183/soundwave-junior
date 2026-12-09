@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -77,7 +77,8 @@
     .brand { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; padding-left: 1px; }
     .brand img { width: 22px; height: 22px; flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--orb) 80%, transparent)); }
     .brand h1 { font-size: 10px; letter-spacing: 0.05em; font-weight: 700; white-space: nowrap; }
-    .hdr-actions { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
+    .hdr-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 1; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; max-width: 100%; }
+    .hdr-actions::-webkit-scrollbar { display: none; }
     .hdr-btn {
       min-height: 36px; min-width: 36px; padding: 0 7px;
       background: rgba(255, 255, 255, 0.06); color: var(--text);
@@ -112,7 +113,7 @@
     }
     .core-wrap {
       position: relative;
-      width: 280px; height: 280px;
+      width: clamp(168px, 44vmin, 280px); height: clamp(168px, 44vmin, 280px);
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; border: none; background: transparent;
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -120,11 +121,11 @@
     .core-wrap:active { transform: scale(0.96); }
     .core-wrap.listening { transform: scale(1.06); }
     #coreCanvas {
-      position: absolute; inset: 0; width: 280px; height: 280px; pointer-events: none;
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
     }
     .core-emblem {
       position: relative; z-index: 2;
-      width: 62px; height: 62px; object-fit: contain; pointer-events: none;
+      width: clamp(44px, 11vmin, 64px); height: clamp(44px, 11vmin, 64px); object-fit: contain; pointer-events: none;
       filter: drop-shadow(0 0 18px var(--orb)) drop-shadow(0 0 36px color-mix(in srgb, var(--orb) 75%, transparent));
       animation: emblemFloat 3.4s ease-in-out infinite;
     }
@@ -300,6 +301,16 @@
     .modal-card { width: 100%; max-width: 420px; background: #0c1220; border: 1px solid var(--border); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
     .modal-card input { width: 100%; min-height: 46px; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-family: monospace; font-size: 13px; }
     .update-banner { display: none; font-size: 11px; text-align: center; padding: 5px 12px; border-radius: 999px; background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.45); color: #e0f2fe; }
+    /* Universal Responsive Adaptation: Small Phones, Landscape Phones, Tablets & Smart TVs */
+    @media (max-height: 540px) {
+      .app { gap: 6px; padding: 6px 10px; }
+      .stage { flex-direction: row; justify-content: center; gap: 18px; }
+      .core-wrap { width: 154px; height: 154px; }
+      .dock input, .dock button { min-height: 40px; }
+    }
+    @media (min-width: 1024px) {
+      .app { max-width: 1280px; padding: 14px 24px; }
+    }
   </style>
 </head>
 <body>
@@ -307,7 +318,7 @@
   <div class="nebula"></div>
 
   <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#03050c;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
-    <img src="./decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <img src="/decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.22em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
     <p style="color:#94a3b8;font-size:14px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to link to your home PC Soundwave OS.</p>
     <div id="gSignInBtn"></div>
@@ -329,11 +340,12 @@
 
   <div id="voiceModal" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">MOBILE VOICE (STUDIO HD &amp; DEVICE)</h3>
-      <p style="font-size:13px;color:var(--muted);">Choose a studio Gemini-style HD Neural voice or your phone/tablet's built-in HD voice. Desktop Soundwave OS stays permanently locked to G1 Soundwave.</p>
+      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">UNIFIED 1984 G1 SOUNDWAVE VOICE</h3>
+      <p style="font-size:13px;color:var(--muted);">Both Desktop Soundwave OS and Mobile Soundwave Junior share the exact 1984 G1 Soundwave Roland Vocoder (126 Hz) voice from your home PC by default.</p>
       <select id="voiceEngineSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
-        <option value="studio">Studio HD Neural (Gemini / Pixel Quality — Recommended)</option>
-        <option value="device">Device Built-In HD Synthesizer (Zero-Latency Local)</option>
+        <option value="g1">1984 G1 Soundwave Vocoder 126 Hz (Unified PC + Mobile — Recommended)</option>
+        <option value="studio">Studio HD Neural (Fallback)</option>
+        <option value="device">Device Built-In Synthesizer (Offline Fallback)</option>
       </select>
       <select id="studioVoiceSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
         <option value="orion">Orion — Deep, Resonant Male (Gemini-Style HD)</option>
@@ -378,12 +390,12 @@
   <div class="app">
     <header>
       <div class="brand">
-        <img src="./decepticon-logo.png" alt="Soundwave" />
+        <img src="/decepticon-logo.png" alt="Soundwave" />
         <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v1.1.19</span></h1>
       </div>
       <div class="hdr-actions">
-        <button id="voiceBtn" class="hdr-btn" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder Active">G1</button>
-        <button id="gamesBtn" class="hdr-btn" style="border-color:rgba(56,189,248,0.6);color:#7dd3fc;" onclick="window.open(api('/api/generated/file?path=' + encodeURIComponent('C:\\\\Users\\\\rdiaz\\\\Documents\\\\Soundwave_Generated\\\\Temple_Runner_PC_App\\\\TempleRunnerPC.html')), '_blank')" title="1-Click Launch Playable Games (Temple Runner)">PLAY</button>
+        <button id="voiceBtn" class="hdr-btn" style="border-color:rgba(139,92,246,0.65);color:#ddd6fe;" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder (126 Hz) Unified Voice">G1</button>
+        <button id="liveTopBtn" class="hdr-btn" style="border-color:rgba(52,211,153,0.65);background:rgba(16,185,129,0.18);color:#6ee7b7;" onclick="document.getElementById('orbBtn').click()" title="Start / Toggle Gemini-Live Voice &amp; Screen Chat">LIVE</button>
         <button id="swarmPillBtn" class="hdr-btn" onclick="sendOrder('deploy full swarm status')" title="SWARM Cassette Deck">SWARM</button>
         <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
@@ -397,7 +409,7 @@
     <main class="stage">
       <button id="orbBtn" class="core-wrap" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
         <canvas id="coreCanvas" width="280" height="280"></canvas>
-        <img class="core-emblem" src="./decepticon-logo.png" alt="Soundwave Central Brain" />
+        <img class="core-emblem" src="/decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
       <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE FOR LIVE TALK</div>
       <div id="liveCaption" class="live-caption"></div>
@@ -2288,7 +2300,7 @@
       await deferredPrompt.userChoice;
       deferredPrompt = null; installBtn.style.display = 'none';
     });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
 </body>
 </html>
