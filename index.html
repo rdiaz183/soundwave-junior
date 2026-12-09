@@ -497,6 +497,25 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 }
 .cap-tile:active, .subject-sphere:active, .dock button:active { transform: scale(0.95); }
 .reply-card * { pointer-events: auto; }
+
+    /* Mobile UX Round 2: Effortless Landscape & One-Thumb Polish (09:13) */
+.modal-card { padding: 20px; color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-close-btn { min-width: 48px; min-height: 48px; padding: 12px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+.modal-body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.modal-footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-edge); display: flex; gap: 12px; }
+.modal-btn { flex: 1; min-height: 48px; font-weight: 600; border-radius: 14px; padding: 0 16px; }
+.modal-btn-primary { background: #ffffff; color: #000000; }
+.modal-btn-secondary { background: rgba(255,255,255,0.1); color: #ffffff; }
+@media (max-width: 480px) {
+  .modal-card { width: 92%; margin: auto; border-radius: 28px; }
+  .modal-footer { flex-direction: column; }
+  .modal-btn { width: 100%; }
+}
+@media (pointer: coarse) {
+  .modal-card * { touch-action: manipulation; }
+  .modal-btn:active { transform: scale(0.97); opacity: 0.8; }
+}
 </style>
 </head>
 <body>
