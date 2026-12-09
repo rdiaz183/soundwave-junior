@@ -3226,11 +3226,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
     }
 
-    // If user enabled native device biometric lock on this phone, require verification on app launch
-    if (localStorage.getItem('sw_bio_cred_id') && window.PublicKeyCredential) {
-      const gate = document.getElementById('biometricLockGate');
-      if (gate) gate.style.display = 'flex';
+    // Hardware Screen-Lock Sync (ZERO idle timeout while screen stays active; auto-locks ONLY when phone screen closes/locks)
+    function armDeviceHardwareLock() {
+      if (localStorage.getItem('sw_bio_cred_id') && window.PublicKeyCredential) {
+        const gate = document.getElementById('biometricLockGate');
+        if (gate) gate.style.display = 'flex';
+      }
     }
+    armDeviceHardwareLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) armDeviceHardwareLock();
+    });
+    window.addEventListener('pagehide', armDeviceHardwareLock);
     setTimeout(refreshMobileGoogleStatus, 1400);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
