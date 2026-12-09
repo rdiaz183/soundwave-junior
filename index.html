@@ -396,6 +396,7 @@
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" style="border-color:rgba(139,92,246,0.65);color:#ddd6fe;" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder (126 Hz) Unified Voice">G1</button>
         <button id="liveTopBtn" class="hdr-btn" style="border-color:rgba(52,211,153,0.65);background:rgba(16,185,129,0.18);color:#6ee7b7;" onclick="document.getElementById('orbBtn').click()" title="Start / Toggle Gemini-Live Voice &amp; Screen Chat">LIVE</button>
+        <button id="liveCamBtn" class="hdr-btn" style="border-color:rgba(56,189,248,0.65);color:#7dd3fc;" onclick="toggleMobileLiveVision()" title="Stream live camera frames to Soundwave during Live Chat">CAM</button>
         <button id="swarmPillBtn" class="hdr-btn" onclick="sendOrder('deploy full swarm status')" title="SWARM Cassette Deck">SWARM</button>
         <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
@@ -1127,10 +1128,10 @@
       feed.scrollTop = feed.scrollHeight;
     }
 
-    // 3. Dual-Engine HD Mobile Voice System:
-    //    (A) Studio HD Neural (Gemini/Pixel-quality natural voices via /api/mobile/tts/neural + unlocked WebAudio AudioContext + prefetching)
-    //    (B) Universal Device Built-In HD Synthesizer (ranks Pixel -network & Apple Siri/Enhanced voices first with pitch=1.00)
-    //    Desktop Soundwave OS stays 100% locked to the 1984 G1 Soundwave vocoder!
+    // 3. Unified 1984 G1 Soundwave Voice + Fallback Mobile Voice System:
+    //    (A) Unified 1984 G1 Soundwave Vocoder (126 Hz) via /api/mobile/tts — DEFAULT ON BOTH DESKTOP & MOBILE (Sacred Lock #3)
+    //    (B) Studio HD Neural Fallback via /api/mobile/tts/neural
+    //    (C) Universal Device Built-In Synthesizer (Offline Fallback)
     const liveCaption = document.getElementById('liveCaption');
     const isAppleTouchDevice = /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -1151,10 +1152,10 @@
     let audioUnlocked = false;
     let energyRaf = 0;
     let cachedVoices = [];
-    let voiceEngine = localStorage.getItem('sw_voice_engine') || 'studio'; // 'studio' | 'device'
+    let voiceEngine = localStorage.getItem('sw_voice_engine_v3') || 'g1'; // 'g1' (default unified 1984 G1 vocoder) | 'studio' | 'device'
     let studioVoiceId = localStorage.getItem('sw_studio_voice_v2') || 'orion';
     let selectedVoiceName = localStorage.getItem('sw_phone_voice') || '';
-    // Default pitch MUST be 1.00 — shifting pitch degrades Google Pixel neural voices into grainy robotic audio!
+    // Default pitch MUST be 1.00 — shifting pitch degrades neural audio
     let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch_v2') || '1.00') || 1.00;
     let voiceRate = parseFloat(localStorage.getItem('sw_phone_rate') || '1.00') || 1.00;
     let speakPulseTimer = 0;
@@ -1162,7 +1163,7 @@
     function updateVoiceBtnLabel() {
       const vb = document.getElementById('voiceBtn');
       if (!vb) return;
-      vb.textContent = (voiceEngine === 'studio') ? (studioVoiceId || 'orion').toUpperCase() : 'DEVICE';
+      vb.textContent = (voiceEngine === 'g1') ? 'G1' : ((voiceEngine === 'studio') ? (studioVoiceId || 'orion').toUpperCase() : 'DEVICE');
     }
     updateVoiceBtnLabel();
 
@@ -1300,25 +1301,25 @@
 
     function savePhoneVoicePrefs() {
       unlockMobileAudio();
-      voiceEngine = document.getElementById('voiceEngineSelect').value || 'studio';
-      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'andrew';
+      voiceEngine = document.getElementById('voiceEngineSelect').value || 'g1';
+      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'orion';
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
       voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
-      localStorage.setItem('sw_voice_engine', voiceEngine);
+      localStorage.setItem('sw_voice_engine_v3', voiceEngine);
       localStorage.setItem('sw_studio_voice_v2', studioVoiceId);
       localStorage.setItem('sw_phone_voice', selectedVoiceName);
       localStorage.setItem('sw_phone_pitch_v2', String(voicePitch));
       localStorage.setItem('sw_phone_rate', String(voiceRate));
       updateVoiceBtnLabel();
       document.getElementById('voiceModal').style.display = 'none';
-      speakBrowser('Voice locked to ' + (voiceEngine === 'studio' ? studioVoiceId : 'device voice') + '.');
+      speakBrowser('Voice locked to ' + (voiceEngine === 'g1' ? '1984 G1 Soundwave Vocoder' : (voiceEngine === 'studio' ? studioVoiceId : 'device voice')) + '.');
     }
 
     function testSelectedPhoneVoice() {
       unlockMobileAudio();
-      voiceEngine = document.getElementById('voiceEngineSelect').value || 'studio';
-      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'andrew';
+      voiceEngine = document.getElementById('voiceEngineSelect').value || 'g1';
+      studioVoiceId = document.getElementById('studioVoiceSelect').value || 'orion';
       selectedVoiceName = document.getElementById('voiceSelect').value || '';
       voicePitch = parseFloat(document.getElementById('pitchRange').value) || 1.00;
       voiceRate = parseFloat(document.getElementById('rateRange').value) || 1.00;
@@ -1402,10 +1403,14 @@
       activeTtsCtrls.add(ctrl);
       const timer = setTimeout(() => ctrl.abort(), 9000);
       try {
-        const r = await fetch(api('/api/mobile/tts'), {
+        const endpoint = (voiceEngine === 'studio') ? '/api/mobile/tts/neural' : '/api/mobile/tts';
+        const payload = (voiceEngine === 'studio')
+          ? { text, voice: studioVoiceId || 'orion', rate: voiceRate }
+          : { text, voice: 'piper_g1_vocoder', rate: voiceRate };
+        const r = await fetch(api(endpoint), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
-          body: JSON.stringify({ text, voice: 'piper_g1_vocoder', rate: voiceRate }),
+          body: JSON.stringify(payload),
           signal: ctrl.signal
         });
         clearTimeout(timer);
@@ -1483,7 +1488,7 @@
 
     async function speakChunkBest(chunk, myGen, prefetchedPromise) {
       if (myGen !== speakGen) return;
-      if (voiceEngine === 'studio') {
+      if (voiceEngine === 'g1' || voiceEngine === 'studio') {
         const audioObj = prefetchedPromise ? await prefetchedPromise : await fetchStudioNeuralAudio(chunk, myGen);
         if (myGen !== speakGen) return;
         if (audioObj) {
@@ -2300,6 +2305,48 @@
       await deferredPrompt.userChoice;
       deferredPrompt = null; installBtn.style.display = 'none';
     });
+    let _liveCamStream = null;
+    let _liveCamTimer = null;
+    let _liveCamVideo = null;
+    async function toggleMobileLiveVision() {
+      const btn = document.getElementById('liveCamBtn');
+      if (_liveCamStream) {
+        clearInterval(_liveCamTimer); _liveCamTimer = null;
+        _liveCamStream.getTracks().forEach(t => t.stop()); _liveCamStream = null;
+        if (_liveCamVideo) { _liveCamVideo.remove(); _liveCamVideo = null; }
+        btn.style.background = ''; btn.textContent = 'CAM';
+        fetch(api('/api/live/screen-context'), {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          body: JSON.stringify({ enabled: false })
+        }).catch(() => {});
+        return;
+      }
+      try {
+        _liveCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 } }, audio: false });
+        _liveCamVideo = document.createElement('video');
+        _liveCamVideo.srcObject = _liveCamStream; _liveCamVideo.muted = true; _liveCamVideo.playsInline = true;
+        _liveCamVideo.style.cssText = 'position:fixed;bottom:84px;right:14px;width:96px;height:72px;object-fit:cover;border-radius:12px;border:1.5px solid rgba(56,189,248,0.7);z-index:35;box-shadow:0 0 16px rgba(56,189,248,0.35);';
+        document.body.appendChild(_liveCamVideo);
+        await _liveCamVideo.play();
+        btn.style.background = 'rgba(16,185,129,0.28)'; btn.textContent = 'CAM ON';
+        const cvs = document.createElement('canvas');
+        const sendFrame = (deep) => {
+          if (!_liveCamVideo || !_liveCamVideo.videoWidth) return;
+          cvs.width = 480; cvs.height = Math.round(480 * (_liveCamVideo.videoHeight / _liveCamVideo.videoWidth));
+          cvs.getContext('2d').drawImage(_liveCamVideo, 0, 0, cvs.width, cvs.height);
+          fetch(api('/api/live/screen-context'), {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+            body: JSON.stringify({ enabled: true, source: 'mobile_camera', deep: Boolean(deep), image_base64: cvs.toDataURL('image/jpeg', 0.65) })
+          }).catch(() => {});
+        };
+        sendFrame(true);
+        _liveCamTimer = setInterval(() => sendFrame(false), 3500);
+      } catch {
+        replyText.textContent = 'Camera unavailable or permission denied on this device.';
+        replyToast.style.display = 'block';
+      }
+    }
+
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
 </body>
