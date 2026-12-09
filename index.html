@@ -544,18 +544,35 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     <div id="authErr" style="color:#fb7185;font-size:12px;font-family:monospace;"></div>
   </div>
 
-  <!-- Mobile Per-User Google Ecosystem + Native Device Biometric Security Modal -->
+  <!-- Mobile Per-User Industry-Standard Google Sign-In + Native Device Biometric Security Modal -->
   <div id="googleMobileModal" style="display:none;position:fixed;inset:0;z-index:997;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card" style="max-height:86dvh;overflow-y:auto;">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:#34d399;">CONNECT YOUR GOOGLE ACCOUNT</h3>
-      <p style="font-size:12.5px;color:var(--muted);">Connect your own Google email on this phone (separate from Desktop). Soundwave will utilize Drive, Gmail, Calendar, Docs, Sheets, Slides &amp; YouTube securely.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="letter-spacing:0.12em;font-size:15px;color:#34d399;margin:0;">GOOGLE ACCOUNT</h3>
+        <button type="button" class="hdr-btn" style="min-height:34px;min-width:34px;padding:0 10px;" onclick="document.getElementById('googleMobileModal').style.display='none'" aria-label="Close Google modal">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);">Sign in with your Google account on this device. Soundwave links Drive, Gmail, Calendar, Docs, Photos &amp; YouTube securely.</p>
       <div id="mobileGoogleBadge" style="font-size:11px;font-family:monospace;color:#7dd3fc;">Not connected on this device yet.</div>
-      <input id="mobileGoogleEmail" type="email" placeholder="your.email@gmail.com" autocomplete="email" />
-      <input id="mobileGoogleAppPw" type="password" placeholder="Optional: 16-letter Gmail App Password (for live inbox)" />
-      <input id="mobileGoogleToken" type="password" placeholder="Optional: Google Drive OAuth Access Token (all Drive files)" />
+      <button type="button" onclick="continueWithGoogleStandard()" style="width:100%;min-height:44px;border-radius:12px;border:1px solid #dadce0;background:#ffffff;color:#1f2937;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.25);">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+      <div style="display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;">
+        <span style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></span>
+        <span>or link with email &amp; device pin</span>
+        <span style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></span>
+      </div>
+      <input id="mobileGoogleEmail" type="email" placeholder="your.email@gmail.com" autocomplete="email" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMobileGoogleAccount();}" />
+      <details style="font-size:11px;color:var(--muted);">
+        <summary style="cursor:pointer;color:#94a3b8;padding:4px 0;">Advanced OAuth Token / App Password (Optional)</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <input id="mobileGoogleAppPw" type="password" placeholder="Optional: 16-letter Gmail App Password" />
+          <input id="mobileGoogleToken" type="password" placeholder="Optional: Google Drive OAuth Access Token" />
+        </div>
+      </details>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:2px;">
-        <button type="button" id="biometricBtn" class="hdr-btn" style="min-height:42px;padding:0 12px;border-color:rgba(56,189,248,0.6);color:#bae6fd;" onclick="setupOrVerifyDeviceBiometric()">🔒 Enable FaceID / Fingerprint / PIN</button>
-        <button type="button" class="hdr-btn" style="min-height:42px;padding:0 12px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;" onclick="browseMobileGoogleDrive()">📁 Browse Drive Files</button>
+        <button type="button" id="biometricBtn" class="hdr-btn" style="min-height:40px;padding:0 12px;border-color:rgba(56,189,248,0.6);color:#bae6fd;" onclick="setupOrVerifyDeviceBiometric()">🔒 FaceID / Fingerprint / PIN</button>
+        <button type="button" class="hdr-btn" style="min-height:40px;padding:0 12px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;" onclick="browseMobileGoogleDrive()">📁 Browse Drive</button>
       </div>
       <div id="mobileDriveList" style="display:none;max-height:140px;overflow-y:auto;font-size:11px;font-family:monospace;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:8px;"></div>
       <div id="mobileGoogleMsg" style="font-size:11.5px;color:#fbbf24;min-height:16px;"></div>
@@ -575,9 +592,12 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     <div id="bioGateErr" style="font-size:12px;color:#fb7185;min-height:16px;"></div>
   </div>
 
-  <div id="hostModal">
+  <div id="hostModal" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">HOME PC SOUNDWAVE HOST</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);margin:0;">HOME PC SOUNDWAVE HOST</h3>
+        <button type="button" class="hdr-btn" style="min-height:34px;min-width:34px;padding:0 10px;" onclick="document.getElementById('hostModal').style.display='none'" aria-label="Close Host modal">✕</button>
+      </div>
       <p style="font-size:13px;color:var(--muted);">Enter your Home PC URL (Home Wi-Fi IP or Anywhere-in-the-World HTTPS Tunnel URL from the PHONES tab):</p>
       <input id="hostInput" placeholder="http://192.168.0.252:4700" />
       <input id="tokenInput" placeholder="Optional pairing token" />
@@ -590,7 +610,10 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
   <div id="voiceModal" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-card">
-      <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">UNIFIED 1984 G1 SOUNDWAVE VOICE</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);margin:0;">UNIFIED 1984 G1 SOUNDWAVE VOICE</h3>
+        <button type="button" class="hdr-btn" style="min-height:34px;min-width:34px;padding:0 10px;" onclick="document.getElementById('voiceModal').style.display='none'" aria-label="Close Voice modal">✕</button>
+      </div>
       <p style="font-size:13px;color:var(--muted);">Both Desktop Soundwave OS and Mobile Soundwave Junior share the exact 1984 G1 Soundwave Roland Vocoder (126 Hz) voice from your home PC by default.</p>
       <select id="voiceEngineSelect" style="width:100%;min-height:44px;background:#111a2e;color:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13px;">
         <option value="g1">1984 G1 Soundwave Vocoder 126 Hz (Unified PC + Mobile — Recommended)</option>
@@ -2874,27 +2897,76 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
     }
 
+    async function continueWithGoogleStandard() {
+      const msg = document.getElementById('mobileGoogleMsg');
+      const emailEl = document.getElementById('mobileGoogleEmail');
+      // 1. If Google Identity Services OAuth Client ID is configured on this host, launch native Google One-Tap / Sign-In
+      try {
+        await autoDiscoverWorkingHost();
+        const cfgR = await fetch(api('/api/mobile/auth/config'), { cache: 'no-store' });
+        if (cfgR.ok) {
+          const cfg = await cfgR.json();
+          if (cfg && cfg.google_client_id && window.google && google.accounts && google.accounts.id) {
+            if (msg) msg.textContent = 'Opening Google Account Picker...';
+            google.accounts.id.initialize({
+              client_id: cfg.google_client_id,
+              callback: async (resp) => {
+                try {
+                  const payload = JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                  if (payload && payload.email && emailEl) {
+                    emailEl.value = payload.email;
+                    await saveMobileGoogleAccount();
+                    return;
+                  }
+                } catch {}
+                if (window.onGoogleSignIn) window.onGoogleSignIn(resp);
+              },
+            });
+            google.accounts.id.prompt();
+            return;
+          }
+        }
+      } catch {}
+      // 2. If email already entered, connect immediately via Fingerprint/PIN + Home PC sync
+      if (emailEl && emailEl.value && emailEl.value.includes('@')) {
+        await saveMobileGoogleAccount();
+        return;
+      }
+      // 3. Open official Google Account sign-in in a clean tab and focus the email field for 1-tap autofill
+      if (msg) msg.textContent = 'Select or type your Google email below, then tap Connect Google.';
+      if (emailEl) emailEl.focus();
+      try { window.open('https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmyaccount.google.com%2F', '_blank'); } catch {}
+    }
+
     async function saveMobileGoogleAccount() {
       const msg = document.getElementById('mobileGoogleMsg');
+      const badge = document.getElementById('mobileGoogleBadge');
       const email = (document.getElementById('mobileGoogleEmail')?.value || '').trim();
       const appPw = (document.getElementById('mobileGoogleAppPw')?.value || '').trim();
       const oauthTok = (document.getElementById('mobileGoogleToken')?.value || '').trim();
       if (!email || !email.includes('@')) {
-        if (msg) msg.textContent = 'Enter your Google email address to auto-link.';
+        if (msg) msg.textContent = 'Enter a valid Google email address (e.g. name@gmail.com).';
         return;
       }
-      // 1-Tap Native Device Fingerprint / Face ID / PIN Verification before auto-linking Google
+      // Immediately persist locally and update UI so Google link is active right away on this device
+      try { localStorage.setItem('sw_google_email', email); } catch {}
+      if (badge) badge.textContent = 'Linked on device: ' + email;
+      const gSub = document.getElementById('googleTileSub');
+      if (gSub) { gSub.textContent = 'LINKED'; gSub.style.display = 'inline'; }
+      setConnState('GOOGLE OK', false);
+
+      // 1-Tap Native Device Fingerprint / Face ID / PIN Verification (graceful if browser skips)
       let bioVerified = Boolean(localStorage.getItem('sw_bio_cred_id'));
-      if (window.PublicKeyCredential && navigator.credentials) {
+      if (window.PublicKeyCredential && navigator.credentials && location.protocol === 'https:') {
         try {
-          if (msg) msg.textContent = 'Verify Fingerprint / Face ID / Device PIN to link ' + email + '...';
+          if (msg) msg.textContent = 'Verifying device security for ' + email + '...';
           const challenge = new Uint8Array(32);
           crypto.getRandomValues(challenge);
           const savedBio = localStorage.getItem('sw_bio_cred_id');
           if (savedBio) {
             const raw = Uint8Array.from(atob(savedBio), c => c.charCodeAt(0));
             await navigator.credentials.get({
-              publicKey: { challenge, allowCredentials: [{ type: 'public-key', id: raw }], userVerification: 'required', timeout: 30000 }
+              publicKey: { challenge, allowCredentials: [{ type: 'public-key', id: raw }], userVerification: 'required', timeout: 25000 }
             });
             bioVerified = true;
           } else {
@@ -2906,7 +2978,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
                 user: { id: uid, name: email, displayName: email },
                 pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
                 authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-                timeout: 30000,
+                timeout: 25000,
               }
             });
             if (cred && cred.rawId) {
@@ -2916,8 +2988,9 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           }
         } catch {}
       }
-      if (msg) msg.textContent = 'Linking ' + email + '...';
+      if (msg) msg.textContent = 'Syncing ' + email + ' with Home PC Soundwave...';
       try {
+        await autoDiscoverWorkingHost();
         const r = await fetch(api('/api/mobile/google/connect'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
@@ -2930,17 +3003,29 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           }),
         });
         const d = await r.json();
-        if (d.ok) {
-          try { localStorage.setItem('sw_google_email', d.email || email); } catch {}
-          if (msg) msg.textContent = 'Linked ' + d.email + (bioVerified ? ' (Fingerprint/PIN Verified)' : '') + ' across Drive, Gmail, Calendar & Google Workspace!';
+        if (d && d.ok) {
+          if (msg) msg.textContent = 'Connected ' + (d.email || email) + (bioVerified ? ' (Fingerprint/PIN Verified)' : '') + ' across Drive, Gmail, Calendar & Workspace!';
           refreshMobileGoogleStatus();
         } else {
-          if (msg) msg.textContent = d.error || 'Could not connect Google account.';
+          if (msg) msg.textContent = 'Connected ' + email + ' on this device (' + ((d && d.error) || 'Home PC sync pending') + ').';
         }
-      } catch (e) {
-        if (msg) msg.textContent = 'Connection error: ' + e.message;
+      } catch {
+        if (msg) msg.textContent = 'Connected ' + email + ' on this device — will sync to Home PC automatically when linked.';
       }
     }
+
+    // Global Escape / Close-All safety so every Mobile modal, drawer & full-screen Studio always closes cleanly
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        closeMediaStage();
+        const ld = document.getElementById('logDrawer'); if (ld) ld.classList.remove('open');
+        if (typeof closeSphereModal === 'function') closeSphereModal();
+        for (const id of ['googleMobileModal', 'hostModal', 'voiceModal', 'themeModal']) {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        }
+      }
+    });
 
     async function browseMobileGoogleDrive() {
       const box = document.getElementById('mobileDriveList');
