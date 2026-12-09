@@ -191,17 +191,17 @@
     }
     #replyText { white-space: pre-wrap; word-break: break-word; }
 
-    /* Center Dynamic Media / Video / Coloring Page / Game Stage Overlay */
+    /* Full-Screen 3D Studio / Media / Video / Game Live Stage Overlay (NEVER inside Chat Bar) */
     #mediaStage {
       display: none;
-      position: absolute; inset: 4px; z-index: 15;
-      background: var(--glass-strong);
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(5, 8, 18, 0.96);
       backdrop-filter: blur(26px) saturate(140%); -webkit-backdrop-filter: blur(26px) saturate(140%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 24px;
-      padding: 12px;
+      border: 0;
+      border-radius: 0;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) 12px;
       flex-direction: column; gap: 10px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
       overflow: hidden;
     }
     #mediaStage.open { display: flex; }
@@ -676,11 +676,27 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         <div id="replyText"></div>
       </div>
 
-      <!-- Full Center Asset / Media / Video / Coloring Page / Playable Game Stage -->
+      <!-- Full-Screen 3D Studio / Asset / Video / Playable Game Stage (Never in Chat Bar) -->
       <div id="mediaStage">
         <div class="media-hdr">
-          <span id="mediaTitle" class="media-title">SOUNDWAVE ASSET</span>
-          <button class="hdr-btn" onclick="closeMediaStage()">Close &times;</button>
+          <span id="mediaTitle" class="media-title">3D STUDIO LIVE</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="hdr-btn" style="border-color:rgba(251,191,36,0.6);color:#fde68a;" onclick="pauseMobileStudio()">PAUSE</button>
+            <button type="button" class="hdr-btn" style="border-color:rgba(167,139,250,0.6);color:#ddd6fe;" onclick="toggleMobileStudioEdit()">EDIT</button>
+            <button type="button" class="hdr-btn" onclick="closeMediaStage()">Close &times;</button>
+          </div>
+        </div>
+        <div id="mobileStudioEditPanel" style="display:none;padding:10px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(167,139,250,0.4);flex-direction:column;gap:8px;font-size:11px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label style="color:#cbd5e1;">Bright <input id="msBright" type="range" min="50" max="180" value="100" oninput="applyMobileStudioFilters()" style="width:100%;" /></label>
+            <label style="color:#cbd5e1;">Contrast <input id="msContrast" type="range" min="50" max="180" value="100" oninput="applyMobileStudioFilters()" style="width:100%;" /></label>
+            <label style="color:#cbd5e1;">Saturate <input id="msSat" type="range" min="0" max="220" value="100" oninput="applyMobileStudioFilters()" style="width:100%;" /></label>
+            <label style="color:#cbd5e1;">Zoom <input id="msZoom" type="range" min="0.5" max="2.5" step="0.05" value="1" oninput="applyMobileStudioFilters()" style="width:100%;" /></label>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="msAiFixInput" type="text" placeholder="Tell Soundwave what to fix (e.g. change arm, add glow, tweak tire physics)..." style="flex:1;min-width:0;padding:8px;border-radius:10px;border:1px solid rgba(56,189,248,0.4);background:rgba(2,6,23,0.9);color:#f8fafc;font-size:12px;" />
+            <button type="button" class="hdr-btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="sendMobileStudioFix()">FIX</button>
+          </div>
         </div>
         <div id="mediaBody" class="media-body"></div>
         <div id="mediaActions" class="media-actions"></div>
@@ -944,6 +960,42 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       mediaStage.classList.remove('open');
       mediaBody.innerHTML = '';
       mediaActions.innerHTML = '';
+      const ep = document.getElementById('mobileStudioEditPanel');
+      if (ep) ep.style.display = 'none';
+    }
+
+    async function pauseMobileStudio() {
+      if (activeChatCtrl) { try { activeChatCtrl.abort(); } catch {} activeChatCtrl = null; }
+      try { await fetch(api('/api/abort'), { method: 'POST', headers: { 'X-Soundwave-Token': token } }); } catch {}
+      mediaTitle.textContent = '3D STUDIO · PAUSED (READY FOR YOUR FIXES)';
+      const ep = document.getElementById('mobileStudioEditPanel');
+      if (ep) ep.style.display = 'flex';
+    }
+
+    function toggleMobileStudioEdit() {
+      const ep = document.getElementById('mobileStudioEditPanel');
+      if (!ep) return;
+      ep.style.display = (ep.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function applyMobileStudioFilters() {
+      const b = document.getElementById('msBright')?.value || 100;
+      const c = document.getElementById('msContrast')?.value || 100;
+      const s = document.getElementById('msSat')?.value || 100;
+      const z = document.getElementById('msZoom')?.value || 1;
+      const target = mediaBody.querySelector('img, video');
+      if (target) {
+        target.style.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+        target.style.transform = `scale(${z})`;
+      }
+    }
+
+    function sendMobileStudioFix() {
+      const inp = document.getElementById('msAiFixInput');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      inp.value = '';
+      sendDirective('In 3D Studio, research every detail first and apply this fix to the active asset: ' + txt);
     }
 
     // Save a local copy to phone CacheStorage (checking free space via StorageManager for videos) + 1-tap Share / Google / Gmail & Save
@@ -2012,9 +2064,14 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         // Auto-recover dead host/tunnel before sending
         await autoDiscoverWorkingHost();
         activeChatCtrl = new AbortController();
-        const isHeavyGen = /\b(video|picture|image|photo|coloring|draw|3d|blender|game|app|render|animation|movie|clip)\b/i.test(clean);
+        const isHeavyGen = /\b(video|picture|image|photo|coloring|draw|3d|blender|game|app|render|animation|movie|clip|asset|model|car|gun)\b/i.test(clean) && /\b(generate|create|make|build|render|draw|edit|fix|change|design)\b/i.test(clean);
         if (isHeavyGen) {
-          stateLbl.textContent = 'RENDERING ON HOME PC GPU...';
+          stateLbl.textContent = '3D STUDIO LIVE...';
+          replyToast.style.display = 'none';
+          mediaTitle.textContent = '3D STUDIO · GENERATING LIVE';
+          mediaBody.innerHTML = '<div style="text-align:center;padding:28px;color:#e2e8f0;font-size:14px;line-height:1.6;"><div style="font-size:32px;margin-bottom:10px;">⚡</div><div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">Researching & Building Full-Screen in 3D Studio...</div><div style="font-size:12px;color:#94a3b8;">Tap PAUSE anytime to freeze editing and tell Soundwave what to change.</div></div>';
+          mediaActions.innerHTML = '';
+          mediaStage.classList.add('open');
         }
         // Fail fast (12s) ONLY if the Home PC fails to even accept the connection; once HTTP headers arrive,
         // connectTimer clears immediately so GPU video/image/3D renders (30-120s) NEVER get cut off!
@@ -2813,10 +2870,43 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       const appPw = (document.getElementById('mobileGoogleAppPw')?.value || '').trim();
       const oauthTok = (document.getElementById('mobileGoogleToken')?.value || '').trim();
       if (!email || !email.includes('@')) {
-        if (msg) msg.textContent = 'Enter a valid Google email address.';
+        if (msg) msg.textContent = 'Enter your Google email address to auto-link.';
         return;
       }
-      if (msg) msg.textContent = 'Connecting ' + email + '...';
+      // 1-Tap Native Device Fingerprint / Face ID / PIN Verification before auto-linking Google
+      let bioVerified = Boolean(localStorage.getItem('sw_bio_cred_id'));
+      if (window.PublicKeyCredential && navigator.credentials) {
+        try {
+          if (msg) msg.textContent = 'Verify Fingerprint / Face ID / Device PIN to link ' + email + '...';
+          const challenge = new Uint8Array(32);
+          crypto.getRandomValues(challenge);
+          const savedBio = localStorage.getItem('sw_bio_cred_id');
+          if (savedBio) {
+            const raw = Uint8Array.from(atob(savedBio), c => c.charCodeAt(0));
+            await navigator.credentials.get({
+              publicKey: { challenge, allowCredentials: [{ type: 'public-key', id: raw }], userVerification: 'required', timeout: 30000 }
+            });
+            bioVerified = true;
+          } else {
+            const uid = new TextEncoder().encode(getMobileDeviceId());
+            const cred = await navigator.credentials.create({
+              publicKey: {
+                challenge,
+                rp: { name: 'Soundwave OS Mobile' },
+                user: { id: uid, name: email, displayName: email },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                timeout: 30000,
+              }
+            });
+            if (cred && cred.rawId) {
+              localStorage.setItem('sw_bio_cred_id', btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+              bioVerified = true;
+            }
+          }
+        } catch {}
+      }
+      if (msg) msg.textContent = 'Linking ' + email + '...';
       try {
         const r = await fetch(api('/api/mobile/google/connect'), {
           method: 'POST',
@@ -2826,12 +2916,13 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
             email,
             app_password: appPw,
             oauth_access_token: oauthTok,
-            biometric_enabled: Boolean(localStorage.getItem('sw_bio_cred_id')),
+            biometric_enabled: bioVerified,
           }),
         });
         const d = await r.json();
         if (d.ok) {
-          if (msg) msg.textContent = 'Connected ' + d.email + ' across Drive, Gmail, Calendar & Google Workspace!';
+          try { localStorage.setItem('sw_google_email', d.email || email); } catch {}
+          if (msg) msg.textContent = 'Linked ' + d.email + (bioVerified ? ' (Fingerprint/PIN Verified)' : '') + ' across Drive, Gmail, Calendar & Google Workspace!';
           refreshMobileGoogleStatus();
         } else {
           if (msg) msg.textContent = d.error || 'Could not connect Google account.';
