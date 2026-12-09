@@ -313,17 +313,17 @@
     .sphere-card-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .sphere-card-sub { font-size: 10px; color: var(--muted); font-family: monospace; }
 
-    /* Spatial v3.0 Mobile Capability Deck (Responsive: 2x2 comfortable touch grid on narrow phones, 4-across on wider screens) */
+    /* Minimal Thumb-Friendly 3-Button Action Strip (3D Studio · Google · Cam) */
     .cap-deck {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 7px; width: 100%; max-width: 560px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px; width: 100%; max-width: 520px; margin: 0 auto;
     }
     @media (max-width: 440px) {
-      .cap-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .cap-tile { padding: 8px 6px; border-radius: 14px; }
+      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+      .cap-tile { padding: 10px 6px; border-radius: 16px; min-height: 44px; }
       .sphere-orb-btn { padding: 6px 11px; font-size: 10px; }
-      .brand h1 { font-size: 9.5px; }
-      .hdr-btn { min-height: 32px; min-width: 32px; padding: 0 6px; font-size: 9px; }
+      .brand h1 { font-size: 10px; }
+      .hdr-btn { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 10px; }
     }
     /* Built-in Mobile Device Rotation: Adaptive Landscape Layout (Zero Clipping on Rotated Phones & Tablets) */
     @media (orientation: landscape) and (max-height: 560px) {
@@ -609,18 +609,24 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
   <div id="logDrawer" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="log-sheet">
-      <div class="media-hdr">
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button id="tabChatBtn" class="hdr-btn kids" onclick="switchDrawerTab('chat')">CHAT LOG</button>
-          <button id="tabAssetsBtn" class="hdr-btn" onclick="switchDrawerTab('assets')">3D STUDIO &amp; ASSETS</button>
+      <div class="media-hdr" style="flex-wrap:wrap;gap:6px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button id="tabChatBtn" class="hdr-btn kids" onclick="switchDrawerTab('chat')">CHAT</button>
+          <button id="tabAssetsBtn" class="hdr-btn" onclick="switchDrawerTab('assets')">3D STUDIO</button>
+          <button id="tabGalaxyBtn" class="hdr-btn" onclick="switchDrawerTab('galaxy')">GALAXY</button>
+          <button id="voiceBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open');openVoiceModal()">VOICE</button>
+          <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open');openHostModal()">HOST</button>
           <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
         </div>
         <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open')">Close</button>
       </div>
       <div id="feed" class="feed">
-        <div class="msg ai">Soundwave online. Ask by voice or text for pictures, coloring pages, videos, games, apps, 3D models, or any PC command — everything mirrors live here.</div>
+        <div class="msg ai">Soundwave online. Speak or type anything — I automatically handle voice, 3D Studio, media, web, and PC commands.</div>
       </div>
       <div id="assetsFeed" class="feed" style="display:none;"></div>
+      <div id="galaxyFeed" class="feed" style="display:none;align-items:center;padding:8px 2px;">
+        <div id="galaxySpheresBar" class="sphere-bar" aria-label="Subject-Categorized Collapsible Galaxy Spheres"></div>
+      </div>
     </div>
   </div>
 
@@ -642,15 +648,13 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     <header>
       <div class="brand">
         <img src="/decepticon-logo.png" alt="Soundwave" />
-        <h1>SOUNDWAVE <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.95;font-weight:700;">v3.0</span></h1>
+        <h1>SOUNDWAVE</h1>
       </div>
       <div class="hdr-actions">
-        <button id="voiceBtn" class="hdr-btn" style="border-color:rgba(139,92,246,0.7);background:rgba(139,92,246,0.18);color:#ddd6fe;" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder (126 Hz) Unified Voice">G1</button>
-        <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
-        <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('chat')" title="Chat History">LOG</button>
+        <button id="stopLiveBtn" class="hdr-btn" style="display:none;border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
-        <button class="hdr-btn" onclick="openHostModal()">HOST</button>
         <span id="connPill" class="pill"><span class="dot"></span><span id="connText">LINKING</span></span>
+        <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('chat')" title="Menu, Chat, Galaxy & Settings">MENU</button>
       </div>
     </header>
 
@@ -659,8 +663,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         <canvas id="coreCanvas" width="280" height="280"></canvas>
         <img class="core-emblem" src="/decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
-      <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE FOR LIVE TALK</div>
-      <div id="galaxySpheresBar" class="sphere-bar" aria-label="Subject-Categorized Collapsible Galaxy Spheres"></div>
+      <div id="stateLbl" class="state-lbl" style="min-height:14px;"></div>
       <div id="liveCaption" class="live-caption"></div>
       <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
 
@@ -681,23 +684,17 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     </main>
 
     <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
-      <!-- Spatial v3.0 4-Tile Soundwave Capability Deck (1-Tap Live Voice · Vision · 3D Studio · Google/30G) -->
-      <div class="cap-deck" aria-label="Soundwave Capability Deck">
-        <button type="button" id="liveTopBtn" class="cap-tile emerald" onclick="document.getElementById('orbBtn').click()">
-          <span class="cap-tile-lbl" style="color:#6ee7b7;">LIVE VOICE</span>
-          <span class="cap-tile-sub">G1 126Hz</span>
-        </button>
-        <button type="button" id="liveCamBtn" class="cap-tile" onclick="toggleMobileLiveVision()">
-          <span class="cap-tile-lbl" style="color:#7dd3fc;">LIVE CAM</span>
-          <span class="cap-tile-sub">VISION</span>
-        </button>
+      <!-- Ultra-Clean Thumb-Friendly Quick Bar (Zero Clutter · Core Tap Handles Live Talk Automatically) -->
+      <div class="cap-deck" aria-label="Soundwave Quick Controls">
         <button type="button" id="studioQuickBtn" class="cap-tile violet" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('assets')">
           <span class="cap-tile-lbl" style="color:#e9d5ff;">3D STUDIO</span>
-          <span class="cap-tile-sub">UE5 · GLB</span>
         </button>
-        <button type="button" id="googleMobileTile" class="cap-tile" onclick="openMobileGoogleModal()">
+        <button type="button" id="googleMobileTile" class="cap-tile emerald" onclick="openMobileGoogleModal()">
           <span class="cap-tile-lbl" style="color:#6ee7b7;">GOOGLE</span>
-          <span id="googleTileSub" class="cap-tile-sub">CONNECT</span>
+          <span id="googleTileSub" class="cap-tile-sub" style="display:none;">CONNECT</span>
+        </button>
+        <button type="button" id="liveCamBtn" class="cap-tile" onclick="toggleMobileLiveVision()">
+          <span class="cap-tile-lbl" style="color:#7dd3fc;">CAM</span>
         </button>
       </div>
       <form id="cmdForm" class="dock">
@@ -1290,11 +1287,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
     function switchDrawerTab(tab) {
       const isAssets = tab === 'assets';
-      document.getElementById('tabChatBtn').classList.toggle('kids', !isAssets);
+      const isGalaxy = tab === 'galaxy';
+      const isChat = !isAssets && !isGalaxy;
+      document.getElementById('tabChatBtn').classList.toggle('kids', isChat);
       document.getElementById('tabAssetsBtn').classList.toggle('kids', isAssets);
-      document.getElementById('feed').style.display = isAssets ? 'none' : 'flex';
+      const galBtn = document.getElementById('tabGalaxyBtn');
+      if (galBtn) galBtn.classList.toggle('kids', isGalaxy);
+      document.getElementById('feed').style.display = isChat ? 'flex' : 'none';
       document.getElementById('assetsFeed').style.display = isAssets ? 'flex' : 'none';
+      const galFeed = document.getElementById('galaxyFeed');
+      if (galFeed) galFeed.style.display = isGalaxy ? 'flex' : 'none';
       if (isAssets) loadPcAssetsList();
+      if (isGalaxy && typeof syncMobileGalaxySpheres === 'function') syncMobileGalaxySpheres();
     }
 
     async function loadPcAssetsList() {
@@ -2093,7 +2097,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           scheduleNextListen(110);
         } else {
           livePhase = 'idle';
-          stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
+          stateLbl.textContent = '';
         }
       } catch (e) {
         clearTimeout(connectTimer);
@@ -2191,7 +2195,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       stopWhisperRecorder(true);
       stopAllVoicePlayback();
       setLiveCaption('');
-      stateLbl.textContent = reasonMsg || 'STANDBY · TAP CORE FOR LIVE TALK';
+      stateLbl.textContent = reasonMsg || '';
     }
 
     async function listenViaPcWhisper() {
@@ -2556,7 +2560,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           replyToast.style.display = 'block';
         } finally {
           orbBtn.classList.remove('thinking');
-          stateLbl.textContent = 'STANDBY · TAP CORE FOR LIVE TALK';
+          stateLbl.textContent = '';
           refInput.value = '';
         }
       };
