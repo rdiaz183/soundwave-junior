@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -2324,6 +2324,40 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       return false;
     }
 
+    function executeMobileDeviceAction(act) {
+      if (!act || typeof act !== 'object') return false;
+      const dev = window.SoundwaveDevice;
+      const tp = String(act.type || 'open_app').toLowerCase();
+      try {
+        if (tp === 'navigate' && act.destination) {
+          if (dev && typeof dev.navigate === 'function' && dev.navigate(String(act.destination))) return true;
+          const mapUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(String(act.destination));
+          window.open(mapUrl, '_blank', 'noopener,noreferrer');
+          return true;
+        }
+        if (tp === 'call' && act.number) {
+          if (dev && typeof dev.callPhone === 'function' && dev.callPhone(String(act.number))) return true;
+          location.href = 'tel:' + encodeURIComponent(String(act.number));
+          return true;
+        }
+        if (tp === 'sms') {
+          if (dev && typeof dev.sendSms === 'function' && dev.sendSms(String(act.number || ''), String(act.body || ''))) return true;
+          location.href = 'sms:' + encodeURIComponent(String(act.number || '')) + (act.body ? '?body=' + encodeURIComponent(String(act.body)) : '');
+          return true;
+        }
+        if (tp === 'alarm') {
+          if (dev && typeof dev.setAlarm === 'function' && dev.setAlarm(Number(act.hour || 7), Number(act.minute || 0), String(act.label || 'Soundwave Alarm'))) return true;
+        }
+        if (tp === 'timer') {
+          if (dev && typeof dev.setTimer === 'function' && dev.setTimer(Number(act.seconds || 60), String(act.label || 'Soundwave Timer'))) return true;
+        }
+        if (tp === 'calendar') {
+          if (dev && typeof dev.addCalendarEvent === 'function' && dev.addCalendarEvent(String(act.title || 'Event'))) return true;
+        }
+      } catch {}
+      return openOnPhoneDevice(act.app || 'chrome', act.url || '');
+    }
+
     async function tryLocalMobileEdgeExecute(clean) {
       const low = clean.toLowerCase().trim();
       // 1. Live Local Weather directly on phone CPU + GPS + Wi-Fi/5G antenna (zero PC Chrome window!)
@@ -2393,7 +2427,58 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         return 'Affirmative. Mobile camera active.';
       }
 
-      // 4b. Open Phone Browser / Native Mobile Apps directly ON THIS PHONE (NEVER opens Desktop PC Chrome or PC apps!)
+      // 4a. Native Turn-by-Turn Google Maps Navigation & Directions directly ON THIS PHONE
+      const navM = text.trim().match(/^(?:soundwave,?\s*)?(?:(?:set|get|give\s+me|find|start|show(?:\s+me)?|open(?:\s+google\s+maps\s+for)?)\s+)?(?:directions?|route|navigation)\s+(?:to|for)\s+(.+?)[.!?]*$|^(?:soundwave,?\s*)?(?:navigate|drive|take\s+me|guide\s+me|route\s+me|head)\s+(?:me\s+)?to\s+(.+?)[.!?]*$|^(?:soundwave,?\s*)?how\s+do\s+i\s+get\s+to\s+(.+?)[.!?]*$/i);
+      if (navM) {
+        const dest = (navM[1] || navM[2] || navM[3] || '').trim();
+        if (dest) {
+          executeMobileDeviceAction({ type: 'navigate', destination: dest });
+          return `Affirmative. Starting Google Maps navigation to ${dest}.`;
+        }
+      }
+
+      // 4a2. Native Phone Call / SMS / Alarm / Timer / Calendar directly ON THIS PHONE
+      const callM = text.trim().match(/^(?:soundwave,?\s*)?(?:call|dial)\s+(\+?[\d\s().-]{7,})[.!?]*$/i);
+      if (callM) {
+        const num = callM[1].trim();
+        executeMobileDeviceAction({ type: 'call', number: num });
+        return `Affirmative. Dialing ${num} on your phone.`;
+      }
+      const smsM = text.trim().match(/^(?:soundwave,?\s*)?(?:text|send\s+(?:a\s+)?(?:text|sms|message)\s+to)\s+(\+?[\d\s().-]{7,})(?:\s+(?:saying|that|:)\s*(.+))?[.!?]*$/i);
+      if (smsM) {
+        const num = smsM[1].trim();
+        const body = (smsM[2] || '').trim();
+        executeMobileDeviceAction({ type: 'sms', number: num, body });
+        return `Affirmative. Opening text message to ${num}.`;
+      }
+      const alarmM = text.trim().match(/^(?:soundwave,?\s*)?set\s+(?:an?\s+)?alarm\s+(?:for\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?:\s+(?:for|named|called|labeled)\s+(.+))?[.!?]*$/i);
+      if (alarmM) {
+        let hr = parseInt(alarmM[1], 10);
+        const min = parseInt(alarmM[2] || '0', 10);
+        const mer = (alarmM[3] || '').toLowerCase().replace(/\./g, '');
+        if (mer === 'pm' && hr < 12) hr += 12;
+        if (mer === 'am' && hr === 12) hr = 0;
+        const lbl = (alarmM[4] || 'Soundwave Alarm').trim();
+        executeMobileDeviceAction({ type: 'alarm', hour: hr, minute: min, label: lbl });
+        return `Affirmative. Setting alarm for ${alarmM[1]}:${String(min).padStart(2, '0')}${mer ? ' ' + mer.toUpperCase() : ''}.`;
+      }
+      const timerM = text.trim().match(/^(?:soundwave,?\s*)?set\s+(?:a\s+)?timer\s+(?:for\s+)?(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)(?:\s+(?:for|named|called)\s+(.+))?[.!?]*$/i);
+      if (timerM) {
+        const val = parseInt(timerM[1], 10);
+        const unit = timerM[2].toLowerCase();
+        const secs = unit.startsWith('h') ? val * 3600 : (unit.startsWith('m') ? val * 60 : val);
+        const lbl = (timerM[3] || 'Soundwave Timer').trim();
+        executeMobileDeviceAction({ type: 'timer', seconds: secs, label: lbl });
+        return `Affirmative. Starting ${val} ${timerM[2]} timer on your phone.`;
+      }
+      const calM = text.trim().match(/^(?:soundwave,?\s*)?(?:add|create|schedule)\s+(?:an?\s+)?(?:event|reminder|appointment)?\s*(.+?)\s+(?:to|on|in)\s+(?:my\s+)?calendar[.!?]*$/i);
+      if (calM) {
+        const title = calM[1].trim();
+        executeMobileDeviceAction({ type: 'calendar', title });
+        return `Affirmative. Opening your phone calendar to add "${title}".`;
+      }
+
+      // 4b. Open Phone Browser / Native Mobile Apps / Settings directly ON THIS PHONE (NEVER opens Desktop PC Chrome or PC apps!)
       const openPhoneM = text.trim().match(/^(?:soundwave,?\s*)?(?:open|launch|start|pull\s+up|go\s+to)\s+(?:up\s+)?(?:my\s+|the\s+)?(?:phone'?s?\s+|mobile\s+)?(.+?)[.!?]*$/i);
       if (openPhoneM && !/\b(?:3d\s+studio|render|generate|blender|unreal|image|picture|video|coloring|game)\b/i.test(low)) {
         const rawTgt = openPhoneM[1].trim();
@@ -2414,13 +2499,27 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           'spotify': ['spotify', 'https://open.spotify.com'],
           'settings': ['settings', ''],
           'phone settings': ['settings', ''],
+          'wifi': ['wifi', ''],
+          'wi-fi': ['wifi', ''],
+          'wifi settings': ['wifi', ''],
+          'wi-fi settings': ['wifi', ''],
+          'bluetooth': ['bluetooth', ''],
+          'bluetooth settings': ['bluetooth', ''],
+          'notifications': ['notifications', ''],
+          'notification settings': ['notifications', ''],
+          'location settings': ['location', ''],
+          'display settings': ['display', ''],
+          'sound settings': ['sound', ''],
+          'battery settings': ['battery', ''],
           'calendar': ['calendar', 'https://calendar.google.com'],
           'calculator': ['calculator', ''],
+          'contacts': ['contacts', ''],
           'messages': ['messages', ''],
           'phone': ['phone', ''],
           'instagram': ['instagram', 'https://www.instagram.com'],
           'tiktok': ['tiktok', 'https://www.tiktok.com'],
           'facebook': ['facebook', 'https://m.facebook.com'],
+          'whatsapp': ['whatsapp', ''],
           'netflix': ['netflix', 'https://www.netflix.com'],
         };
         const urlM = rawTgt.match(/(https?:\/\/\S+|[a-z0-9-]+\.(?:com|org|net|io|ai|gov|edu|co|app)(?:\/\S*)?)/i);
@@ -2466,6 +2565,40 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         try { window.open(url, '_blank', 'noopener,noreferrer'); return true; } catch {}
       }
       return false;
+    }
+
+    function executeMobileDeviceAction(act) {
+      if (!act || typeof act !== 'object') return false;
+      const dev = window.SoundwaveDevice;
+      const tp = String(act.type || 'open_app').toLowerCase();
+      try {
+        if (tp === 'navigate' && act.destination) {
+          if (dev && typeof dev.navigate === 'function' && dev.navigate(String(act.destination))) return true;
+          const mapUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(String(act.destination));
+          window.open(mapUrl, '_blank', 'noopener,noreferrer');
+          return true;
+        }
+        if (tp === 'call' && act.number) {
+          if (dev && typeof dev.callPhone === 'function' && dev.callPhone(String(act.number))) return true;
+          location.href = 'tel:' + encodeURIComponent(String(act.number));
+          return true;
+        }
+        if (tp === 'sms') {
+          if (dev && typeof dev.sendSms === 'function' && dev.sendSms(String(act.number || ''), String(act.body || ''))) return true;
+          location.href = 'sms:' + encodeURIComponent(String(act.number || '')) + (act.body ? '?body=' + encodeURIComponent(String(act.body)) : '');
+          return true;
+        }
+        if (tp === 'alarm') {
+          if (dev && typeof dev.setAlarm === 'function' && dev.setAlarm(Number(act.hour || 7), Number(act.minute || 0), String(act.label || 'Soundwave Alarm'))) return true;
+        }
+        if (tp === 'timer') {
+          if (dev && typeof dev.setTimer === 'function' && dev.setTimer(Number(act.seconds || 60), String(act.label || 'Soundwave Timer'))) return true;
+        }
+        if (tp === 'calendar') {
+          if (dev && typeof dev.addCalendarEvent === 'function' && dev.addCalendarEvent(String(act.title || 'Event'))) return true;
+        }
+      } catch {}
+      return openOnPhoneDevice(act.app || 'chrome', act.url || '');
     }
 
     async function sendDirective(text) {
@@ -2612,8 +2745,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         appendMsg(reply, 'ai');
         orbBtn.classList.remove('thinking');
 
-        if (data.mobile_action && (data.mobile_action.app || data.mobile_action.url)) {
-          openOnPhoneDevice(data.mobile_action.app || 'chrome', data.mobile_action.url || '');
+        if (data.mobile_action) {
+          executeMobileDeviceAction(data.mobile_action);
         }
         // Render ANY generated image, coloring page, video, YouTube embed, or playable game directly in the center stage!
         let mediaList = Array.isArray(data.media) ? data.media : [];
@@ -3703,7 +3836,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     });
     setTimeout(refreshMobileGoogleStatus, 1400);
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
