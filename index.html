@@ -313,6 +313,26 @@
     .sphere-card-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .sphere-card-sub { font-size: 10px; color: var(--muted); font-family: monospace; }
 
+    /* Spatial v3.0 Mobile Capability Deck (Streamlined 4-Tile Command Grid) */
+    .cap-deck {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px; width: 100%; max-width: 560px; margin: 0 auto;
+    }
+    .cap-tile {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 9px 6px; border-radius: 16px;
+      background: linear-gradient(155deg, rgba(12, 20, 40, 0.84) 0%, rgba(4, 8, 18, 0.94) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #f8fafc; cursor: pointer; text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .cap-tile:active { transform: scale(0.94); }
+    .cap-tile.emerald { border-color: rgba(52, 211, 153, 0.55); background: linear-gradient(155deg, rgba(16, 185, 129, 0.24), rgba(4, 12, 22, 0.92)); }
+    .cap-tile.violet { border-color: rgba(168, 85, 247, 0.55); background: linear-gradient(155deg, rgba(139, 92, 246, 0.24), rgba(4, 8, 22, 0.92)); }
+    .cap-tile-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
+    .cap-tile-sub { font-size: 8.5px; color: var(--muted); font-family: monospace; letter-spacing: 0.04em; }
+
     /* Minimal Floating Voice + Chat Dock */
     .dock {
       display: flex; gap: 6px; align-items: center;
@@ -455,13 +475,10 @@
     <header>
       <div class="brand">
         <img src="/decepticon-logo.png" alt="Soundwave" />
-        <h1>SW <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.9;font-weight:600;">v2.0</span></h1>
+        <h1>SOUNDWAVE <span id="verBadge" style="font-size:8.5px;color:var(--accent);opacity:0.95;font-weight:700;">v3.0</span></h1>
       </div>
       <div class="hdr-actions">
         <button id="voiceBtn" class="hdr-btn" style="border-color:rgba(139,92,246,0.7);background:rgba(139,92,246,0.18);color:#ddd6fe;" onclick="openVoiceModal()" title="1984 G1 Soundwave Vocoder (126 Hz) Unified Voice">G1</button>
-        <button id="liveTopBtn" class="hdr-btn" style="border-color:rgba(52,211,153,0.75);background:rgba(16,185,129,0.22);color:#6ee7b7;box-shadow:0 0 12px rgba(16,185,129,0.28);" onclick="document.getElementById('orbBtn').click()" title="Start / Toggle Gemini-Live Voice &amp; Screen Chat">LIVE</button>
-        <button id="liveCamBtn" class="hdr-btn" style="border-color:rgba(56,189,248,0.65);color:#7dd3fc;" onclick="toggleMobileLiveVision()" title="Stream live camera frames to Soundwave during Live Chat">CAM</button>
-        <button id="studioQuickBtn" class="hdr-btn" style="border-color:rgba(56,189,248,0.7);background:rgba(56,189,248,0.16);color:#e0f2fe;" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('assets')" title="3D Studio &amp; PC Generated Assets">3D</button>
         <button id="stopLiveBtn" class="hdr-btn" style="border-color:rgba(251,113,133,0.55);color:#fda4af;" onclick="fetch(api('/api/abort'),{method:'POST',headers:{'X-Soundwave-Token':token}});bargeInAndListen();" title="Stop live build or barge-in">STOP</button>
         <button id="logBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('chat')" title="Chat History">LOG</button>
         <button id="installBtn" class="install-cta" style="display:none;">INSTALL</button>
@@ -507,12 +524,25 @@
       </div>
     </main>
 
-    <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
-      <div class="quick-strip" aria-label="Voice-First Quick Actions">
-        <button type="button" class="quick-chip" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('assets')">3D Studio</button>
-        <button type="button" class="quick-chip" onclick="sendDirective('Check my Google Gmail and Calendar summary')">Google</button>
-        <button type="button" class="quick-chip" onclick="sendDirective('Laserbeak, eject. Look at my PC screen right now')">PC Screen</button>
-        <button type="button" class="quick-chip" onclick="sendDirective('Run system diagnostics and report 30GB GPU pool status')">30G GPUs</button>
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+      <!-- Spatial v3.0 4-Tile Soundwave Capability Deck (1-Tap Live Voice · Vision · 3D Studio · Google/30G) -->
+      <div class="cap-deck" aria-label="Soundwave Capability Deck">
+        <button type="button" id="liveTopBtn" class="cap-tile emerald" onclick="document.getElementById('orbBtn').click()">
+          <span class="cap-tile-lbl" style="color:#6ee7b7;">LIVE VOICE</span>
+          <span class="cap-tile-sub">G1 126Hz</span>
+        </button>
+        <button type="button" id="liveCamBtn" class="cap-tile" onclick="toggleMobileLiveVision()">
+          <span class="cap-tile-lbl" style="color:#7dd3fc;">LIVE CAM</span>
+          <span class="cap-tile-sub">VISION</span>
+        </button>
+        <button type="button" id="studioQuickBtn" class="cap-tile violet" onclick="document.getElementById('logDrawer').classList.add('open');switchDrawerTab('assets')">
+          <span class="cap-tile-lbl" style="color:#e9d5ff;">3D STUDIO</span>
+          <span class="cap-tile-sub">UE5 · GLB</span>
+        </button>
+        <button type="button" class="cap-tile" onclick="sendDirective('Check my Google Gmail, Calendar, and 30GB GPU + 2TB storage status')">
+          <span class="cap-tile-lbl" style="color:#bae6fd;">GOOGLE</span>
+          <span class="cap-tile-sub">30G · 2TB</span>
+        </button>
       </div>
       <form id="cmdForm" class="dock">
         <input id="refFileInput" type="file" accept="image/*,video/*,.pdf,.txt,.md,.json,.html,.js,.py,.glb" style="display:none;" />
