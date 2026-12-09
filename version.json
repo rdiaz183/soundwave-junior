@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.140",
+  "version": "1.1.141",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-09 15:09:50",
-  "active_tunnel_url": "https://neon-circulation-scientists-scenario.trycloudflare.com",
+  "updated_at": "2026-12-09 15:42:23",
+  "active_tunnel_url": "https://olive-deployment-saint-shed.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
