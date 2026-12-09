@@ -325,6 +325,27 @@
       .brand h1 { font-size: 9.5px; }
       .hdr-btn { min-height: 32px; min-width: 32px; padding: 0 6px; font-size: 9px; }
     }
+    /* Built-in Mobile Device Rotation: Adaptive Landscape Layout (Zero Clipping on Rotated Phones & Tablets) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        max-width: 100%;
+        padding: max(env(safe-area-inset-top, 6px), 6px) max(env(safe-area-inset-right, 12px), 12px) max(env(safe-area-inset-bottom, 6px), 6px) max(env(safe-area-inset-left, 12px), 12px);
+        gap: 8px 14px;
+      }
+      .app > header { grid-column: 1 / -1; padding: 4px 10px; }
+      .app > main.stage { grid-column: 1; grid-row: 2; gap: 6px; }
+      .app > div:last-of-type { grid-column: 2; grid-row: 2; justify-content: center; }
+      .core-wrap { width: clamp(104px, 34dvh, 168px); height: clamp(104px, 34dvh, 168px); }
+      .core-emblem { width: clamp(32px, 10dvh, 48px); height: clamp(32px, 10dvh, 48px); }
+      .state-lbl { font-size: 9.5px; }
+      .sphere-bar { gap: 5px; max-height: 68px; overflow-y: auto; }
+      .sphere-orb-btn { padding: 4px 9px; font-size: 9.5px; }
+      .cap-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .cap-tile { padding: 7px 6px; }
+      .dock input { min-height: 40px; }
+    }
     .cap-tile {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       padding: 9px 6px; border-radius: 16px;
@@ -2552,6 +2573,25 @@
     }
     setTimeout(refreshMobileGalaxyCounts, 1200);
     setInterval(refreshMobileGalaxyCounts, 25000);
+
+    // 11. Built-In Mobile Device Rotation & Universal Screen Size Synchronization
+    function syncDeviceOrientationLayout() {
+      const isLand = window.innerWidth > window.innerHeight;
+      document.documentElement.dataset.orientation = isLand ? 'landscape' : 'portrait';
+      try {
+        const sc = document.getElementById('starCanvas');
+        if (sc) {
+          sc.width = window.innerWidth;
+          sc.height = window.innerHeight;
+        }
+      } catch {}
+    }
+    window.addEventListener('orientationchange', () => setTimeout(syncDeviceOrientationLayout, 80));
+    window.addEventListener('resize', syncDeviceOrientationLayout);
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', () => setTimeout(syncDeviceOrientationLayout, 80));
+    }
+    syncDeviceOrientationLayout();
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
