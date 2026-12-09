@@ -2320,6 +2320,20 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       orbBtn.classList.add('thinking');
       stateLbl.textContent = liveTalkOn ? 'LIVE · SOUNDWAVE...' : 'SOUNDWAVE...';
 
+      // Voice "PAUSE" live-edit interrupt mirroring Desktop Directive 27(b) to the letter!
+      if (/^(?:soundwave,?\s*)?(?:pause|pause\s+editing|pause\s+live\s+edit|pause\s+studio|hold\s+on\s+pause|wait\s+pause|stop\s+editing)[.!?, ]*$/i.test(clean)) {
+        pauseMobileStudio();
+        const pMsg = 'Paused live editing. Adjust any sliders or tell me exactly what to change or fix.';
+        appendMsg(pMsg, 'ai');
+        replyText.textContent = pMsg;
+        replyToast.style.display = 'block';
+        setLiveCaption('');
+        await speakBrowser(pMsg);
+        if (myTurn === turnGen && liveTalkOn) scheduleNextListen(120);
+        else { livePhase = 'idle'; stateLbl.textContent = ''; }
+        return;
+      }
+
       // Mobile-First Edge Execution: resolve local phone queries (weather/GPS, clock, battery/network, camera, math)
       // directly on the phone's own CPU & antenna with ZERO PC load and ZERO PC Chrome popups!
       try {
@@ -2712,7 +2726,9 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
       const inst = new SpeechRec();
       rec = inst;
-      inst.lang = 'en-US';
+      const LANG_BCP47 = { English: 'en-US', Spanish: 'es-ES', French: 'fr-FR', German: 'de-DE', Japanese: 'ja-JP', Portuguese: 'pt-BR' };
+      const activeLangName = localStorage.getItem('sw_lang') || 'English';
+      inst.lang = LANG_BCP47[activeLangName] || 'en-US';
       inst.continuous = false;
       inst.interimResults = true;
       inst.maxAlternatives = 1;
