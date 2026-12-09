@@ -1,19 +1,28 @@
-# Soundwave Junior — Standalone Phone, Tablet & TV App
+# Soundwave Junior — Universal Client App (All Devices)
 
-## 1-Click Install on Your Phone (Pixel 9 / Android)
+**Soundwave Junior** is the lightweight universal client app that connects any **Phone, Tablet, Chromebook, Windows PC, Mac, or Linux laptop** directly to your private Home PC **Soundwave OS** server (with zero Desktop Admin privileges on client devices).
 
-### Option A — True Standalone Native Android App (`.apk` — Zero Browser Bar, Decepticon App Icon)
-- **[DOWNLOAD `Soundwave-Junior.apk` DIRECTLY TO YOUR PHONE](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior.apk)**
-  - Automatically built by GitHub Actions (Capacitor native Android build) on every push!
-  - Works just like Gmail or Gemini: standalone app icon with the Soundwave Decepticon logo, zero Chrome address bar, connects straight to your home PC Soundwave OS from anywhere in the country (NYC, 5G, or Home Wi-Fi) via Soundwave's built-in **Worldwide HTTPS Tunnel** (`PHONES` tab → *Enable Anywhere-in-the-World Link*).
-
-### Option B — Instant Zero-Download Web App (iPhone / iPad / Smart TV / Android)
-- **[OPEN SOUNDWAVE JUNIOR LIVE](https://rdiaz183.github.io/soundwave-junior/)** → Tap **INSTALL APP** (or *Add to Home Screen*).
+> **Which repository is which?**
+> - **Soundwave Junior (`rdiaz183/soundwave-junior`, Public):** Install this on **every phone, tablet, Chromebook, Mac, or Windows laptop** (family & personal client devices).
+> - **Soundwave OS (`rdiaz183/sound-waver`, Private):** Owner-only Home PC central server running your local GPUs, 3D Studio backend, and Parent Control Center.
 
 ---
 
-### Security & Manager Approval
-- Protected by **Google Sign-In** + real-time **Owner Approval**: whenever someone tries to sign in, Soundwave OS announces `"Somebody is trying to sign in — do you approve?"` inside the **`PHONES`** tab so only approved family members can connect.
+## 1-Click Universal Install (Works on EVERY Device — Zero 404s)
 
-### 2-Way SMS Text Message Bridge
-- Send any command by text message via `POST /api/sms/webhook` (`{"from": "+1...", "body": "..."}`).
+### 👉 **[OPEN & INSTALL SOUNDWAVE JUNIOR LIVE](https://rdiaz183.github.io/soundwave-junior/)**
+
+Install as a standalone full-screen app icon (zero browser address bar, automatic instant OTA updates):
+
+- **Windows / Mac / Chromebook / Linux (Chrome or Edge):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → click the **Install** icon in the right side of the address bar (or tap **INSTALL** in the top bar).
+- **Android (Chrome):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → tap **INSTALL** (or `⋮` menu → **Install app**).
+- **iPhone / iPad (Safari):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → tap **Share** → **Add to Home Screen**.
+
+---
+
+## Key Features
+- **Instant Auto-Tethering:** Automatically pairs wirelessly to your Home PC Soundwave OS over Home Wi-Fi or Worldwide HTTPS Tunnel.
+- **Full-Screen 3D Studio & Live Edit:** Generated 3D models, images, videos, and games open full-screen with `PAUSE` and manual `EDIT` controls.
+- **Unified 1984 G1 Soundwave Voice & Wake-Word:** Streams the authentic 1984 G1 Roland Vocoder (126 Hz) voice from your Home PC and supports hands-free `"Soundwave"` wake-word while open.
+- **Accessibility & Personal Settings:** Color themes, `0°–360°` hue slider, real bundled offline fonts (**OpenDyslexic**, **Lexend**, **Atkinson Hyperlegible**), and font sizing.
+- **Family & Child Safety:** Email-verified Child Accounts, custom URL blocklists, Parental Override PIN, hardware screen-lock sync, and instant Parent safety alerts (Adult accounts remain 100% unrestricted).
