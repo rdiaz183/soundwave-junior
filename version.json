@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.56",
+  "version": "1.1.57",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-09 06:59:01",
-  "active_tunnel_url": "https://roles-surface-moment-casey.trycloudflare.com",
+  "updated_at": "2026-12-09 07:05:11",
+  "active_tunnel_url": "https://href-contacting-clouds-improve.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
