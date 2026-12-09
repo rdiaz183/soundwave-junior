@@ -1516,17 +1516,14 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         const wsUrl = base.replace(/^http/i, 'ws').replace(/\/$/, '') + '/ws';
         const ws = new WebSocket(wsUrl);
         mirrorWs = ws;
-        ws.onopen = () => { pullLatestMediaIfAny(); };
+        ws.onopen = () => {};
         ws.onmessage = (ev) => {
           let msg = null;
           try { msg = JSON.parse(ev.data); } catch {}
           if (!msg) return;
-          if (msg.type === 'media' && Array.isArray(msg.media) && msg.media.length) {
-            showMediaOnceIfNew(msg.media);
-          } else if (msg.type === 'ui_update' && msg.saved) {
-            const ov = msg.saved;
-            setOrbThemeColors(ov.coreColor || ov.orb_color || '', ov.accent || ov.accent_color || '');
-          } else if (msg.type === 'mobile_update' || msg.type === 'ui_reload') {
+          // Strict Device Isolation (Directive 33): NEVER mirror Desktop conversations or Desktop media onto another user's phone!
+          // Only sync OTA updates or explicit UI theme reloads.
+          if (msg.type === 'mobile_update') {
             checkLiveAutoUpdate();
           }
         };
