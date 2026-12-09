@@ -2215,6 +2215,124 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
     }
 
+    // Mobile-First Edge Compute Engine (Directive 33):
+    // Runs lightweight tasks directly on the phone's own CPU, GPS, Wi-Fi/5G antenna, battery, clock, & camera FIRST,
+    // offloading ONLY heavy 3D Studio / UE5.8 / rendering / deep AI workloads to the Home PC GPUs!
+    const WMO_LABELS = {
+      0:'clear skies', 1:'mainly clear', 2:'partly cloudy', 3:'overcast',
+      45:'foggy', 48:'freezing fog', 51:'light drizzle', 53:'drizzle', 55:'dense drizzle',
+      61:'light rain', 63:'rain', 65:'heavy rain', 71:'light snow', 73:'snow', 75:'heavy snow',
+      80:'rain showers', 81:'moderate showers', 82:'heavy showers', 95:'thunderstorms', 96:'thunderstorms with hail', 99:'severe thunderstorms'
+    };
+
+    async function getPhoneCoords() {
+      if (navigator.geolocation) {
+        try {
+          const pos = await new Promise((res, rej) =>
+            navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 4500, maximumAge: 300000 })
+          );
+          if (pos && pos.coords) return { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'your current location' };
+        } catch {}
+      }
+      try {
+        const ipr = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
+        if (ipr.ok) {
+          const d = await ipr.json();
+          if (d && d.latitude && d.longitude) {
+            return { lat: d.latitude, lon: d.longitude, label: [d.city, d.region].filter(Boolean).join(', ') || 'your area' };
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    async function tryLocalMobileEdgeExecute(clean) {
+      const low = clean.toLowerCase().trim();
+      // 1. Live Local Weather directly on phone CPU + GPS + Wi-Fi/5G antenna (zero PC Chrome window!)
+      const wm = clean.match(/^(?:soundwave,?\s*)?(?:(?:what(?:'s|\s+is)|how(?:'s|\s+is)|check|get|tell\s+me|show(?:\s+me)?)\s+(?:the\s+)?(?:today'?s\s+|tonight'?s\s+|live\s+|current\s+|local\s+)?weather(?:\s+forecast)?(?:\s+like)?(?:\s+(?:outside|right\s+now|now|today|this\s+week))?(?:\s+(?:in|for|at)\s+(.+?))?(?:\s+(?:today|right\s+now|now|outside))?|(?:today'?s\s+|current\s+|local\s+)?weather(?:\s+forecast)?(?:\s+(?:outside|today|now))?(?:\s+(?:in|for|at)\s+(.+?))?(?:\s+(?:today|now))?)[?!.\s]*$/i);
+      if (wm) {
+        const cityQ = (wm[1] || wm[2] || '').trim();
+        let loc = null;
+        if (cityQ) {
+          try {
+            const gr = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(cityQ), { cache: 'no-store' });
+            if (gr.ok) {
+              const gd = await gr.json();
+              const hit = gd && gd.results && gd.results[0];
+              if (hit) loc = { lat: hit.latitude, lon: hit.longitude, label: [hit.name, hit.admin1].filter(Boolean).join(', ') };
+            }
+          } catch {}
+        }
+        if (!loc) loc = await getPhoneCoords();
+        if (loc) {
+          try {
+            const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+            const wr = await fetch(u, { cache: 'no-store' });
+            if (wr.ok) {
+              const wd = await wr.json();
+              const c = wd.current || {};
+              const d = wd.daily || {};
+              const cond = WMO_LABELS[c.weather_code] || 'clear conditions';
+              const hi = d.temperature_2m_max && d.temperature_2m_max[0] != null ? Math.round(d.temperature_2m_max[0]) : null;
+              const lo = d.temperature_2m_min && d.temperature_2m_min[0] != null ? Math.round(d.temperature_2m_min[0]) : null;
+              const hiLo = (hi !== null && lo !== null) ? ` High ${hi}°F, low ${lo}°F.` : '';
+              return `Affirmative. Local weather for ${loc.label}: ${Math.round(c.temperature_2m)}°F, ${cond}, feels like ${Math.round(c.apparent_temperature)}°F, humidity ${Math.round(c.relative_humidity_2m || 0)}%, wind ${Math.round(c.wind_speed_10m || 0)} mph.${hiLo}`;
+            }
+          } catch {}
+        }
+        return null; // fallback to Home PC only if phone has no direct weather reachability
+      }
+
+      // 2. Instant Phone Clock & Date on local phone CPU
+      if (/^(?:soundwave,?\s*)?(?:what\s+time\s+is\s+it|what'?s\s+the\s+time|current\s+time|what\s+is\s+today'?s\s+date|what'?s\s+today'?s\s+date|what\s+day\s+is\s+it)[?!.\s]*$/i.test(low)) {
+        const now = new Date();
+        const tStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const dStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        return `Affirmative. It is ${tStr} on ${dStr}.`;
+      }
+
+      // 3. Phone Hardware / Battery / Antenna / Wi-Fi Status on local phone CPU
+      if (/^(?:soundwave,?\s*)?(?:check|what(?:'s|\s+is))\s+(?:my\s+)?(?:phone\s+)?(?:battery|signal|wifi|wi-fi|network|connection)(?:\s+status|\s+level)?[?!.\s]*$/i.test(low)) {
+        const parts = [];
+        try {
+          if (navigator.getBattery) {
+            const b = await navigator.getBattery();
+            parts.push(`Battery ${Math.round(b.level * 100)}%${b.charging ? ' (charging)' : ''}`);
+          }
+        } catch {}
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn) {
+          parts.push(`Network ${(conn.type || conn.effectiveType || 'online').toUpperCase()}${conn.downlink ? ' ' + conn.downlink + ' Mbps' : ''}`);
+        } else {
+          parts.push(navigator.onLine ? 'Network online' : 'Network offline');
+        }
+        return `Affirmative. Mobile hardware report: ${parts.join(', ')}.`;
+      }
+
+      // 4. Open Phone Camera directly on device
+      if (/^(?:soundwave,?\s*)?(?:open|start|launch)\s+(?:my\s+|the\s+)?(?:phone\s+)?camera[?!.\s]*$/i.test(low)) {
+        if (typeof openCameraModal === 'function') openCameraModal();
+        return 'Affirmative. Mobile camera active.';
+      }
+
+      // 5. Instant On-Device Arithmetic on phone CPU
+      const mm = low.match(/^(?:soundwave,?\s*)?(?:what(?:'s|\s+is)\s+|calculate\s+)?(-?\d+(?:\.\d+)?)\s*(plus|\+|minus|-|times|multiplied\s+by|\*|x|divided\s+by|\/)\s*(-?\d+(?:\.\d+)?)[?!.\s]*$/i);
+      if (mm) {
+        const a = parseFloat(mm[1]), op = mm[2].toLowerCase(), b = parseFloat(mm[3]);
+        let ans = null;
+        if (op === '+' || op === 'plus') ans = a + b;
+        else if (op === '-' || op === 'minus') ans = a - b;
+        else if (op === '*' || op === 'x' || op.startsWith('times') || op.startsWith('mult')) ans = a * b;
+        else if ((op === '/' || op.startsWith('div')) && b !== 0) ans = a / b;
+        if (ans !== null && Number.isFinite(ans)) {
+          const fmt = Number.isInteger(ans) ? String(ans) : String(Number(ans.toFixed(4)));
+          return `Affirmative. The answer is ${fmt}.`;
+        }
+      }
+
+      return null;
+    }
+
     async function sendDirective(text) {
       const clean = (text || '').trim();
       if (!clean) {
@@ -2230,6 +2348,25 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       orbBtn.classList.remove('listening', 'speaking');
       orbBtn.classList.add('thinking');
       stateLbl.textContent = liveTalkOn ? 'LIVE · SOUNDWAVE...' : 'SOUNDWAVE...';
+
+      // Mobile-First Edge Execution: resolve local phone queries (weather/GPS, clock, battery/network, camera, math)
+      // directly on the phone's own CPU & antenna with ZERO PC load and ZERO PC Chrome popups!
+      try {
+        const localEdgeReply = await tryLocalMobileEdgeExecute(clean);
+        if (myTurn !== turnGen) return;
+        if (localEdgeReply) {
+          orbBtn.classList.remove('thinking');
+          appendMsg(localEdgeReply, 'ai');
+          replyText.textContent = localEdgeReply;
+          replyToast.style.display = 'block';
+          setLiveCaption('');
+          await speakBrowser(localEdgeReply);
+          if (myTurn !== turnGen) return;
+          if (liveTalkOn) scheduleNextListen(120);
+          else { livePhase = 'idle'; stateLbl.textContent = ''; }
+          return;
+        }
+      } catch {}
 
       const speaker = createStreamSpeaker();
       let finalData = null;
