@@ -1,11 +1,47 @@
 {
   "name": "soundwave-junior",
-  "version": "1.1.0",
-  "private": true,
-  "description": "Soundwave Junior — Standalone Native Android App & Cross-Device Companion for Soundwave OS",
-  "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/core": "^6.1.2"
+  "version": "1.1.97",
+  "description": "Soundwave Junior — Standalone Native Client App for Android, Windows, macOS, Linux & Chromebook",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "build": {
+    "appId": "io.github.rdiaz183.soundwavejunior",
+    "productName": "Soundwave Junior",
+    "files": [
+      "electron-main.js",
+      "index.html",
+      "decepticon-logo.png",
+      "manifest.json",
+      "version.json",
+      "sw.js",
+      "fonts/**/*"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "decepticon-logo.png",
+      "artifactName": "Soundwave-Junior-Windows-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "icon": "decepticon-logo.png",
+      "artifactName": "Soundwave-Junior-Mac.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "decepticon-logo.png",
+      "category": "Utility",
+      "artifactName": "Soundwave-Junior-Linux-Chromebook.${ext}"
+    }
   }
 }

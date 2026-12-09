@@ -1,0 +1,151 @@
+name: Build & Publish Native Installers (Android, Windows, Mac, Linux/Chromebook)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'electron-main.js'
+      - 'package.json'
+      - 'decepticon-logo.png'
+      - '.github/workflows/build-native-apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Stage Web Assets & Build Native Android APK (Capacitor)
+        run: |
+          mkdir -p www
+          cp index.html decepticon-logo.png manifest.json version.json sw.js www/
+          cp -r fonts www/ 2>/dev/null || true
+          npm init -y >/dev/null 2>&1 || true
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "io.github.rdiaz183.soundwavejunior",
+            "appName": "Soundwave Junior",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+          npx cap add android
+          # Inject Mic, Camera, Audio, WakeLock & Internet permissions
+          python3 - <<'PY'
+          from pathlib import Path
+          mf = Path("android/app/src/main/AndroidManifest.xml")
+          txt = mf.read_text()
+          perms = [
+            '<uses-permission android:name="android.permission.INTERNET" />',
+            '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+            '<uses-permission android:name="android.permission.CAMERA" />',
+            '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+            '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+          ]
+          for p in perms:
+            if p not in txt:
+              txt = txt.replace("<application", p + "\n    <application", 1)
+          mf.write_text(txt)
+          PY
+          # Copy Decepticon icon into launcher mipmaps
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          for d in Path("android/app/src/main/res").glob("mipmap-*"):
+            for nm in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+              if (d / nm).exists():
+                shutil.copy2("decepticon-logo.png", d / nm)
+          PY
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Junior.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: Soundwave-Junior.apk
+
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build Standalone Native Windows Installer & Portable EXE (Electron)
+        run: |
+          npm install --no-save electron@31 electron-builder@24
+          npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: dist/Soundwave-Junior-Windows-*.exe
+
+  build-mac-dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build Standalone Native macOS DMG (Electron)
+        run: |
+          npm install --no-save electron@31 electron-builder@24
+          npx electron-builder --mac dmg --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: dist/Soundwave-Junior-Mac.dmg
+
+  build-linux-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build Standalone Native Linux & Chromebook AppImage (Electron)
+        run: |
+          npm install --no-save electron@31 electron-builder@24
+          npx electron-builder --linux AppImage --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: dist/Soundwave-Junior-Linux-Chromebook.AppImage
+
+  publish-release:
+    needs: [build-android-apk, build-windows-exe, build-mac-dmg, build-linux-appimage]
+    if: always() && (needs.build-android-apk.result == 'success' || needs.build-windows-exe.result == 'success' || needs.build-mac-dmg.result == 'success' || needs.build-linux-appimage.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Publish Direct Download Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Soundwave Junior — Direct Standalone Native Installers
+          body: |
+            Direct 1-click native standalone installers (zero browser bar, auto-tethered to your Home PC Soundwave OS):
+            - **Android Phone / Tablet:** `Soundwave-Junior.apk`
+            - **Windows PC / Laptop (1-Click Installer):** `Soundwave-Junior-Windows-nsis.exe`
+            - **Windows Portable:** `Soundwave-Junior-Windows-portable.exe`
+            - **macOS:** `Soundwave-Junior-Mac.dmg`
+            - **Linux / Chromebook:** `Soundwave-Junior-Linux-Chromebook.AppImage`
+          files: release-artifacts/*
+          make_latest: true

@@ -1,28 +1,22 @@
-# Soundwave Junior — Universal Client App (All Devices)
+# Soundwave Junior — Direct Standalone Native Installers (All Devices)
 
-**Soundwave Junior** is the lightweight universal client app that connects any **Phone, Tablet, Chromebook, Windows PC, Mac, or Linux laptop** directly to your private Home PC **Soundwave OS** server (with zero Desktop Admin privileges on client devices).
+**Soundwave Junior** installs directly onto your device's operating system as a **true standalone native application** (zero browser address bar, Decepticon app icon, auto-tethered to your private Home PC Soundwave OS, zero Desktop Admin privileges).
 
-> **Which repository is which?**
-> - **Soundwave Junior (`rdiaz183/soundwave-junior`, Public):** Install this on **every phone, tablet, Chromebook, Mac, or Windows laptop** (family & personal client devices).
+> **Which repo is which?**
+> - **Soundwave Junior (`rdiaz183/soundwave-junior`, Public):** Direct standalone client apps for every phone, tablet, Chromebook, Mac, and Windows PC.
 > - **Soundwave OS (`rdiaz183/sound-waver`, Private):** Owner-only Home PC central server running your local GPUs, 3D Studio backend, and Parent Control Center.
 
 ---
 
-## 1-Click Universal Install (Works on EVERY Device — Zero 404s)
+## Direct 1-Click Standalone App Downloads (Built Automatically by GitHub Actions)
 
-### 👉 **[OPEN & INSTALL SOUNDWAVE JUNIOR LIVE](https://rdiaz183.github.io/soundwave-junior/)**
+| Device / OS | Direct Download & Install Link |
+|---|---|
+| **Android Phone / Tablet (`.apk`)** | **[Download `Soundwave-Junior.apk`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior.apk)** |
+| **Windows 10 / 11 Installer (`.exe`)** | **[Download `Soundwave-Junior-Windows-nsis.exe`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Windows-nsis.exe)** |
+| **Windows Portable Standalone (`.exe`)** | **[Download `Soundwave-Junior-Windows-portable.exe`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Windows-portable.exe)** |
+| **macOS App (`.dmg`)** | **[Download `Soundwave-Junior-Mac.dmg`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Mac.dmg)** |
+| **Linux / Chromebook (`.AppImage`)** | **[Download `Soundwave-Junior-Linux-Chromebook.AppImage`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Linux-Chromebook.AppImage)** |
+| **iPhone / iPad (iOS)** | **[Open Soundwave Junior](https://rdiaz183.github.io/soundwave-junior/)** → Safari **Share** → **Add to Home Screen** *(Apple restricts direct `.ipa` sideloading outside the App Store)* |
 
-Install as a standalone full-screen app icon (zero browser address bar, automatic instant OTA updates):
-
-- **Windows / Mac / Chromebook / Linux (Chrome or Edge):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → click the **Install** icon in the right side of the address bar (or tap **INSTALL** in the top bar).
-- **Android (Chrome):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → tap **INSTALL** (or `⋮` menu → **Install app**).
-- **iPhone / iPad (Safari):** Open [https://rdiaz183.github.io/soundwave-junior/](https://rdiaz183.github.io/soundwave-junior/) → tap **Share** → **Add to Home Screen**.
-
----
-
-## Key Features
-- **Instant Auto-Tethering:** Automatically pairs wirelessly to your Home PC Soundwave OS over Home Wi-Fi or Worldwide HTTPS Tunnel.
-- **Full-Screen 3D Studio & Live Edit:** Generated 3D models, images, videos, and games open full-screen with `PAUSE` and manual `EDIT` controls.
-- **Unified 1984 G1 Soundwave Voice & Wake-Word:** Streams the authentic 1984 G1 Roland Vocoder (126 Hz) voice from your Home PC and supports hands-free `"Soundwave"` wake-word while open.
-- **Accessibility & Personal Settings:** Color themes, `0°–360°` hue slider, real bundled offline fonts (**OpenDyslexic**, **Lexend**, **Atkinson Hyperlegible**), and font sizing.
-- **Family & Child Safety:** Email-verified Child Accounts, custom URL blocklists, Parental Override PIN, hardware screen-lock sync, and instant Parent safety alerts (Adult accounts remain 100% unrestricted).
+All releases are also browsable directly at **[GitHub Releases](https://github.com/rdiaz183/soundwave-junior/releases/latest)**.
