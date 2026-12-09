@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -1070,7 +1070,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     const params = new URLSearchParams(location.search);
     const isCapacitor = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port);
     const isHostedOnPc = !location.hostname.endsWith('github.io') && !isCapacitor;
-    const DEFAULT_HTTPS_TUNNEL = 'https://humor-therapy-porcelain-kent.trycloudflare.com';
+    const DEFAULT_HTTPS_TUNNEL = 'https://conventional-explanation-semester-curve.trycloudflare.com';
     let savedHost = localStorage.getItem('sw_api_base') || '';
     // Automatically clear stale HTTP LAN host on HTTPS page so Mixed-Content warning NEVER blocks the phone!
     if (location.protocol === 'https:' && /^http:\/\//i.test(savedHost)) {
@@ -3404,7 +3404,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     window.addEventListener('pagehide', armDeviceHardwareLock);
     setTimeout(refreshMobileGoogleStatus, 1400);
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
