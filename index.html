@@ -493,18 +493,7 @@
         <img class="core-emblem" src="/decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
       <div id="stateLbl" class="state-lbl">STANDBY · TAP CORE FOR LIVE TALK</div>
-      <div id="galaxySpheresBar" class="sphere-bar" aria-label="Unified Collapsible Galaxy Spheres">
-        <button type="button" class="sphere-orb-btn" onclick="openUnifiedSphere('super-neural')">
-          <span class="sphere-dot" style="background:#38bdf8;color:#38bdf8;"></span>
-          <span>NEURAL &amp; CODE</span>
-          <span id="countNeural" style="opacity:0.75;font-family:monospace;">+</span>
-        </button>
-        <button type="button" class="sphere-orb-btn violet" onclick="openUnifiedSphere('super-studio')">
-          <span class="sphere-dot" style="background:#a855f7;color:#a855f7;"></span>
-          <span>STUDIO &amp; MEMORY</span>
-          <span id="countStudio" style="opacity:0.75;font-family:monospace;">+</span>
-        </button>
-      </div>
+      <div id="galaxySpheresBar" class="sphere-bar" aria-label="Subject-Categorized Collapsible Galaxy Spheres"></div>
       <div id="liveCaption" class="live-caption"></div>
       <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
 
@@ -2460,11 +2449,7 @@
       }
     }
 
-    // 10. Unified Collapsible Galaxy Spheres (2 Super-Spheres -> Click -> Nested Cluster Spheres -> Leaf Spheres)
-    const MOBILE_SUPER_SPHERES = {
-      'super-neural': { label: 'NEURAL & CODE', color: '#38bdf8', keys: ['models', 'code', 'audio', 'teardowns'] },
-      'super-studio': { label: 'STUDIO & MEMORY', color: '#a855f7', keys: ['3d', 'tools', 'notes'] },
-    };
+    // 10. Dynamic Subject-Categorized Collapsible Galaxy Spheres (1 clean sphere per active subject -> tap to open nested spheres!)
     const MOBILE_TOPICS = {
       models: { label: 'AI Models', color: '#818cf8' },
       code: { label: 'Code & Unreal', color: '#3b82f6' },
@@ -2474,12 +2459,13 @@
       tools: { label: 'Tools & Apps', color: '#f59e0b' },
       notes: { label: 'Notes & Files', color: '#06b6d4' },
     };
+    const MOBILE_PALETTE = ['#38bdf8', '#a855f7', '#10b981', '#f59e0b', '#f43f5e', '#818cf8', '#06b6d4', '#ec4899'];
     let _mobileGraphNodes = [];
-    let _sphereNav = { superId: null, topicKey: null };
+    let _mobileBuckets = {};
 
     function classifyMobileNode(n) {
-      const c = String(n?.cluster || '').toLowerCase();
-      if (MOBILE_TOPICS[c]) return c;
+      const c = String(n?.cluster || '').trim().toLowerCase();
+      if (c && c !== 'core' && !['file', 'node', 'default', 'general'].includes(c)) return c;
       const np = String((n?.name || '') + ' ' + (n?.path || ''));
       if (/gguf|whisper|qwen|gemma|nomic|model/i.test(np)) return 'models';
       if (/\.(cpp|h|py|js|jsx|ts|ps1|uproject)$/i.test(n?.path || '') || /unreal|code|python/i.test(np)) return 'code';
@@ -2490,84 +2476,69 @@
       return 'notes';
     }
 
+    function getMobileSubjectMeta(key, idx = 0) {
+      if (MOBILE_TOPICS[key]) return MOBILE_TOPICS[key];
+      const pretty = String(key).replace(/[_-]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+      return { label: pretty, color: MOBILE_PALETTE[idx % MOBILE_PALETTE.length] };
+    }
+
     async function refreshMobileGalaxyCounts() {
       try {
         const r = await fetch(api('/api/graph'), { headers: { 'X-Soundwave-Token': token } });
         if (!r.ok) return;
         const d = await r.json();
         _mobileGraphNodes = (d.nodes || []).filter(n => n.id !== 'soundwave-core' && n.cluster !== 'core');
-        let nCnt = 0, sCnt = 0;
+        _mobileBuckets = {};
         _mobileGraphNodes.forEach(n => {
           const k = classifyMobileNode(n);
-          if (MOBILE_SUPER_SPHERES['super-neural'].keys.includes(k)) nCnt++;
-          else sCnt++;
+          if (!_mobileBuckets[k]) _mobileBuckets[k] = [];
+          _mobileBuckets[k].push(n);
         });
-        const elN = document.getElementById('countNeural');
-        const elS = document.getElementById('countStudio');
-        if (elN) elN.textContent = `(${nCnt}) +`;
-        if (elS) elS.textContent = `(${sCnt}) +`;
+        const bar = document.getElementById('galaxySpheresBar');
+        if (!bar) return;
+        bar.innerHTML = '';
+        Object.keys(_mobileBuckets).forEach((k, idx) => {
+          const items = _mobileBuckets[k];
+          if (!items.length) return;
+          const meta = getMobileSubjectMeta(k, idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sphere-orb-btn';
+          btn.style.borderColor = meta.color + '88';
+          btn.innerHTML = `<span class="sphere-dot" style="background:${meta.color};color:${meta.color};"></span><span>${meta.label.toUpperCase()}</span><span style="opacity:0.75;font-family:monospace;">(${items.length}) +</span>`;
+          btn.onclick = () => openSubjectSphere(k, idx);
+          bar.appendChild(btn);
+        });
       } catch {}
     }
 
-    function renderSphereModal() {
+    function openSubjectSphere(topicKey, idx = 0) {
       const modal = document.getElementById('sphereModal');
       const title = document.getElementById('sphereModalTitle');
       const backBtn = document.getElementById('sphereBackBtn');
       const grid = document.getElementById('sphereGrid');
       if (!modal || !grid) return;
       grid.innerHTML = '';
-      const sDef = MOBILE_SUPER_SPHERES[_sphereNav.superId];
-      if (!sDef) return;
-
-      if (!_sphereNav.topicKey) {
-        title.textContent = `${sDef.label} · NESTED SPHERES`;
-        backBtn.style.display = 'none';
-        sDef.keys.forEach(tk => {
-          const items = _mobileGraphNodes.filter(n => classifyMobileNode(n) === tk);
-          const meta = MOBILE_TOPICS[tk] || { label: tk, color: '#38bdf8' };
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className = 'sphere-card';
-          card.style.borderColor = meta.color + '77';
-          card.innerHTML = `<div class="sphere-card-title"><span class="sphere-dot" style="background:${meta.color};color:${meta.color};"></span><span>${meta.label}</span></div><div class="sphere-card-sub">${items.length} spheres inside · tap to open</div>`;
-          card.onclick = () => { _sphereNav.topicKey = tk; renderSphereModal(); };
-          grid.appendChild(card);
-        });
-      } else {
-        const meta = MOBILE_TOPICS[_sphereNav.topicKey] || { label: _sphereNav.topicKey, color: '#38bdf8' };
-        const items = _mobileGraphNodes.filter(n => classifyMobileNode(n) === _sphereNav.topicKey).slice(0, 24);
-        title.textContent = `${meta.label.toUpperCase()} (${items.length})`;
-        backBtn.style.display = 'inline-flex';
-        if (!items.length) {
-          grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:12px;">No nested spheres in this cluster yet.</div>';
-        } else {
-          items.forEach(n => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'sphere-card';
-            card.style.borderColor = meta.color + '66';
-            const safeName = String(n.name || n.id).replace(/</g, '&lt;');
-            card.innerHTML = `<div class="sphere-card-title"><span class="sphere-dot" style="background:${meta.color};color:${meta.color};"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName}</span></div><div class="sphere-card-sub">${String(n.cluster || _sphereNav.topicKey).toUpperCase()} · tap to inspect</div>`;
-            card.onclick = () => {
-              closeSphereModal();
-              sendDirective(`Inspect ${n.name || n.id} from the Galaxy Matrix`);
-            };
-            grid.appendChild(card);
-          });
-        }
-      }
+      if (backBtn) backBtn.style.display = 'none';
+      const meta = getMobileSubjectMeta(topicKey, idx);
+      const items = (_mobileBuckets[topicKey] || []).slice(0, 28);
+      title.textContent = `${meta.label.toUpperCase()} (${items.length} SPHERES)`;
+      items.forEach(n => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'sphere-card';
+        card.style.borderColor = meta.color + '66';
+        const safeName = String(n.name || n.id).replace(/</g, '&lt;');
+        card.innerHTML = `<div class="sphere-card-title"><span class="sphere-dot" style="background:${meta.color};color:${meta.color};"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName}</span></div><div class="sphere-card-sub">${meta.label.toUpperCase()} · tap to inspect</div>`;
+        card.onclick = () => {
+          closeSphereModal();
+          sendDirective(`Inspect ${n.name || n.id} from the Galaxy Matrix`);
+        };
+        grid.appendChild(card);
+      });
       modal.classList.add('open');
     }
-
-    async function openUnifiedSphere(superId) {
-      if (!_mobileGraphNodes.length) await refreshMobileGalaxyCounts();
-      _sphereNav = { superId, topicKey: null };
-      renderSphereModal();
-    }
-    function backSphereLevel() {
-      _sphereNav.topicKey = null;
-      renderSphereModal();
-    }
+    function backSphereLevel() { closeSphereModal(); }
     function closeSphereModal() {
       const m = document.getElementById('sphereModal');
       if (m) m.classList.remove('open');
