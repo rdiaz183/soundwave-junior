@@ -683,7 +683,6 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           <button id="tabGalaxyBtn" class="hdr-btn" onclick="switchDrawerTab('galaxy')">GALAXY</button>
           <button id="voiceBtn" class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open');openVoiceModal()">VOICE</button>
           <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open');openHostModal()">HOST</button>
-          <button id="profileBtn" class="hdr-btn" onclick="toggleProfile()" title="Switch Adults / Kids profile">ADULT</button>
         </div>
         <button class="hdr-btn" onclick="document.getElementById('logDrawer').classList.remove('open')">Close</button>
       </div>
@@ -2180,42 +2179,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       };
     }
 
-    let userProfile = localStorage.getItem('sw_profile') || 'Adults';
-    function renderProfileBtn() {
-      const btn = document.getElementById('profileBtn');
-      const isKids = userProfile === 'Children';
-      btn.textContent = isKids ? 'KIDS' : 'ADULT';
-      btn.classList.toggle('kids', isKids);
-    }
-    async function toggleProfile() {
-      if (userProfile === 'Children') {
-        try {
-          const stRes = await fetch(apiBase + '/api/family/child-devices');
-          if (stRes.ok) {
-            const st = await stRes.json();
-            if (st && st.parent_pin_set) {
-              const entered = window.prompt('Parental Override PIN required to switch to Adult mode:');
-              if (entered === null || !String(entered).trim()) return;
-              const vRes = await fetch(apiBase + '/api/family/verify-pin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pin: String(entered).trim() }),
-              });
-              const vData = vRes.ok ? await vRes.json() : { verified: false };
-              if (!vData.verified) {
-                replyText.textContent = 'Incorrect Parental PIN — Child Account protection stays locked.';
-                replyToast.style.display = 'block';
-                return;
-              }
-            }
-          }
-        } catch {}
-      }
-      userProfile = (userProfile === 'Adults') ? 'Children' : 'Adults';
-      localStorage.setItem('sw_profile', userProfile);
-      renderProfileBtn();
-    }
-    renderProfileBtn();
+    // Account Adult/Child designation is managed STRICTLY on Desktop ACCESS tab and enforced silently server-side (zero mobile toggle!)
+    const userProfile = 'auto';
 
     function checkMixedContentWarning() {
       if (location.protocol === 'https:' && /^http:\/\//i.test(apiBase || '')) {
@@ -2269,11 +2234,11 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           try { localStorage.setItem('sw_device_id', id); } catch {}
           return id;
         })();
-        const uEmail = (localStorage.getItem('sw_google_email') || '').trim();
+        const uEmail = (localStorage.getItem('sw_acct_email') || localStorage.getItem('sw_google_email') || '').trim().toLowerCase();
         const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
-          body: JSON.stringify({ text: clean, source: 'mobile', profile: userProfile || 'adult', device_id: devId, user_email: uEmail }),
+          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          body: JSON.stringify({ text: clean, source: 'mobile', profile: 'auto', device_id: devId, user_email: uEmail }),
           signal: activeChatCtrl.signal
         });
         clearTimeout(connectTimer);
