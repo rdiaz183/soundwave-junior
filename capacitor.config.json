@@ -4,7 +4,7 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
-    "url": "https://rdiaz183.github.io/soundwave-junior/",
+    "androidScheme": "https",
     "cleartext": true,
     "allowNavigation": ["*"]
   },

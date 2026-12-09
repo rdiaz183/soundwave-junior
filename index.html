@@ -1376,18 +1376,23 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         }
       };
       if (await testReachable(apiBase)) return;
-      try {
-        const vr = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
-        if (vr.ok) {
-          const vd = await vr.json();
-          if (vd && vd.active_tunnel_url && await testReachable(vd.active_tunnel_url)) {
-            apiBase = vd.active_tunnel_url.replace(/\/$/, '');
-            localStorage.setItem('sw_api_base', apiBase);
-            setConnState('AUTO-LINKED', false);
-            return;
+      const verSources = isCapacitor
+        ? ['https://rdiaz183.github.io/soundwave-junior/version.json?t=' + Date.now(), './version.json?t=' + Date.now()]
+        : ['./version.json?t=' + Date.now()];
+      for (const vUrl of verSources) {
+        try {
+          const vr = await fetch(vUrl, { cache: 'no-store' });
+          if (vr.ok) {
+            const vd = await vr.json();
+            if (vd && vd.active_tunnel_url && await testReachable(vd.active_tunnel_url)) {
+              apiBase = vd.active_tunnel_url.replace(/\/$/, '');
+              localStorage.setItem('sw_api_base', apiBase);
+              setConnState('AUTO-LINKED', false);
+              return;
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
     }
 
     async function checkLiveAutoUpdate() {
@@ -3364,9 +3369,9 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }, 4500);
     }
 
-    // Require email+password sign-in on remote public client installs (GitHub Pages / tunnel); localhost Desktop stays seamless
+    // Require email+password sign-in on remote public client installs (Android APK / GitHub Pages / tunnel); Desktop PC stays seamless
     (async function initClientAccountGate() {
-      const isLocalPc = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname || '');
+      const isLocalPc = !isCapacitor && /^(127\.0\.0\.1|localhost)$/i.test(location.hostname || '');
       if (isLocalPc) return;
       const em = localStorage.getItem('sw_acct_email') || '';
       const tok = localStorage.getItem('sw_acct_token') || '';
