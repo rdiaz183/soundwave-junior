@@ -1996,10 +1996,15 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         // Fail fast (12s) ONLY if the Home PC fails to even accept the connection; once HTTP headers arrive,
         // connectTimer clears immediately so GPU video/image/3D renders (30-120s) NEVER get cut off!
         connectTimer = setTimeout(() => { try { activeChatCtrl.abort(); } catch {} }, 12000);
+        const devId = localStorage.getItem('sw_device_id') || (() => {
+          const id = 'dev_' + Math.random().toString(36).slice(2, 10);
+          try { localStorage.setItem('sw_device_id', id); } catch {}
+          return id;
+        })();
         const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
-          body: JSON.stringify({ text: clean, source: 'mobile' }),
+          body: JSON.stringify({ text: clean, source: 'mobile', profile: userProfile || 'adult', device_id: devId }),
           signal: activeChatCtrl.signal
         });
         clearTimeout(connectTimer);
