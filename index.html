@@ -36,12 +36,13 @@
     button, .core-wrap, header { user-select: none; -webkit-user-select: none; }
     .feed, .media-body, #replyToast { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     html, body {
-      height: 100%; width: 100%;
+      height: var(--app-h, 100dvh); width: 100%; max-width: 100vw;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
+      overscroll-behavior: none;
     }
     /* Animated Matrix Starfield + Deep Cyber Nebula Layer */
     #starCanvas {
@@ -56,19 +57,21 @@
         radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.12) 0%, transparent 45%);
     }
 
-    /* Ultra-Clean 3-Row Full-Bleed Dynamic Layout: Adapts Fluidly to Any Phone, Foldable, Tablet, Chromebook, or Laptop */
+    /* Ultra-Clean 3-Row Full-Bleed Dynamic Layout: Locked to Real visualViewport on Every Phone, Foldable, Tablet, Chromebook, or Laptop */
     .app {
-      position: relative; z-index: 2;
+      position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 2;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      width: 100%; height: 100dvh; max-height: 100dvh; max-width: min(100vw, 1040px); margin: 0 auto;
+      width: min(100vw, var(--app-w, 100vw), 1040px);
+      height: var(--app-h, 100dvh);
+      max-height: var(--app-h, 100dvh);
       padding:
-        max(env(safe-area-inset-top, 8px), 8px)
-        max(env(safe-area-inset-right, 10px), 10px)
-        max(env(safe-area-inset-bottom, 10px), 10px)
-        max(env(safe-area-inset-left, 10px), 10px);
-      gap: clamp(6px, 1.4dvh, 12px);
+        max(env(safe-area-inset-top, 6px), 6px)
+        max(env(safe-area-inset-right, 8px), 8px)
+        max(env(safe-area-inset-bottom, 8px), 8px)
+        max(env(safe-area-inset-left, 8px), 8px);
+      gap: clamp(4px, 1.1dvh, 10px);
       overflow: hidden;
     }
     .app > * { min-width: 0; max-width: 100%; }
@@ -76,7 +79,8 @@
     /* Minimal Floating Spatial Glass Top Bar */
     header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 10px; gap: 6px;
+      width: 100%; max-width: 100%; overflow: hidden;
+      padding: 5px 8px; gap: 4px;
       background: var(--glass);
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border); border-radius: 999px;
@@ -329,15 +333,22 @@
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px; width: 100%; max-width: 520px; margin: 0 auto;
     }
-    @media (max-width: 440px) {
-      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-      .cap-tile { padding: 8px 4px; border-radius: 14px; min-height: 40px; }
-      .sphere-orb-btn { padding: 6px 11px; font-size: 10px; }
-      .brand h1 { font-size: 10px; }
-      .hdr-btn { min-height: 34px; min-width: 34px; padding: 0 9px; font-size: 10px; }
-      .dock { padding: 4px; gap: 4px; }
-      .dock input { min-height: 42px; font-size: 15px; padding: 0 6px; }
-      .dock button { min-height: 42px; min-width: 40px; padding: 0 11px; font-size: 11px; }
+    @media (max-width: 480px) {
+      .cap-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .cap-tile { padding: 7px 3px; border-radius: 14px; min-height: 38px; }
+      .cap-tile-lbl { font-size: 9.5px; }
+      .sphere-orb-btn { padding: 5px 9px; font-size: 9.5px; }
+      .brand h1 { font-size: 9.5px; }
+      .hdr-btn { min-height: 32px; min-width: 32px; padding: 0 8px; font-size: 9.5px; }
+      .pill { font-size: 9px; padding: 4px 7px; }
+      .dock { padding: 4px; gap: 4px; width: 100%; max-width: 100%; overflow: hidden; }
+      .dock input { flex: 1 1 0; width: 0; min-width: 0; min-height: 40px; font-size: 14px; padding: 0 5px; }
+      .dock button { min-height: 40px; min-width: 34px; padding: 0 9px; font-size: 10.5px; }
+      .dock .mic-btn { padding: 0 8px; }
+    }
+    @media (max-width: 380px) {
+      .brand h1 { display: none; }
+      .dock button { min-width: 30px; padding: 0 7px; font-size: 10px; }
     }
     /* Built-in Mobile Device Rotation: Adaptive Landscape Layout (Zero Clipping on Rotated Phones & Tablets) */
     @media (orientation: landscape) and (max-height: 560px) {
@@ -377,16 +388,17 @@
 
     /* Minimal Floating Voice + Chat Dock */
     .dock {
-      display: flex; gap: 6px; align-items: center;
-      padding: 6px; border-radius: 999px;
+      display: flex; gap: 5px; align-items: center;
+      width: 100%; max-width: 100%; overflow: hidden;
+      padding: 5px; border-radius: 999px;
       background: var(--glass);
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .dock input {
-      flex: 1; min-width: 0; min-height: 48px; background: transparent; color: var(--text);
-      border: none; padding: 0 10px; font-size: 16px; outline: none;
+      flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; background: transparent; color: var(--text);
+      border: none; padding: 0 8px; font-size: 15px; outline: none;
     }
     .dock input::placeholder { color: var(--muted); }
     .dock button {
@@ -752,7 +764,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       </div>
       <form id="cmdForm" class="dock">
         <input id="refFileInput" type="file" accept="image/*,video/*,.pdf,.txt,.md,.json,.html,.js,.py,.glb" style="display:none;" />
-        <button type="button" id="refImgBtn" class="mic-btn" style="min-width:40px;padding:0 10px;" title="Upload Phone Photo or File for Soundwave to Edit / Replicate" aria-label="Upload Phone File">+</button>
+        <button type="button" id="refImgBtn" class="mic-btn" title="Upload Phone Photo or File for Soundwave to Edit / Replicate" aria-label="Upload Phone File">+</button>
         <button type="button" id="micBtn" class="mic-btn" aria-label="Toggle Continuous Live Talk">LIVE</button>
         <input id="cmdInput" type="text" placeholder="Ask Soundwave..." autocomplete="off" />
         <button type="submit">SEND</button>
@@ -761,6 +773,79 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   </div>
 
   <script>
+    // 0. Universal Real-Time VisualViewport Screen Fit Engine (Fits 100% of EVERY Phone, Foldable, Tablet, Chromebook & Laptop)
+    (function initDynamicScreenFit() {
+      function syncViewport() {
+        const vv = window.visualViewport;
+        const h = Math.max(320, Math.round(vv ? vv.height : window.innerHeight));
+        const w = Math.max(280, Math.round(vv ? vv.width : window.innerWidth));
+        document.documentElement.style.setProperty('--app-h', h + 'px');
+        document.documentElement.style.setProperty('--app-w', w + 'px');
+      }
+      syncViewport();
+      window.addEventListener('resize', syncViewport);
+      window.addEventListener('orientationchange', () => setTimeout(syncViewport, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewport);
+        window.visualViewport.addEventListener('scroll', syncViewport);
+      }
+    })();
+
+    // 0b. Hands-Free "Soundwave" Wake-Word Auto-Start Listener + Screen WakeLock (uses Phone Mic/Audio when app is active)
+    (function initWakeWordEngine() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      let wakeRec = null;
+      let wakeActive = false;
+      async function keepAwake() {
+        try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {}
+      }
+      function armWakeListener() {
+        if (wakeActive || document.hidden) return;
+        if (typeof liveTalkOn !== 'undefined' && liveTalkOn) return;
+        if (localStorage.getItem('sw_wake_word') === '0') return;
+        try {
+          wakeRec = new SR();
+          wakeRec.continuous = true;
+          wakeRec.interimResults = true;
+          wakeRec.lang = 'en-US';
+          wakeActive = true;
+          wakeRec.onresult = (ev) => {
+            if (typeof liveTalkOn !== 'undefined' && liveTalkOn) return;
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const txt = (ev.results[i][0]?.transcript || '').trim();
+              const m = txt.match(/(?:hey\s+|ok\s+)?sound\s*wave[,:\s]*(.*)/i);
+              if (m) {
+                try { wakeRec.stop(); } catch {}
+                wakeActive = false;
+                const cmd = (m[1] || '').trim();
+                if (cmd.length > 2 && ev.results[i].isFinal && typeof sendDirective === 'function') {
+                  sendDirective(cmd);
+                } else if (typeof startLiveTalk === 'function') {
+                  startLiveTalk();
+                } else if (document.getElementById('micBtn')) {
+                  document.getElementById('micBtn').click();
+                }
+                return;
+              }
+            }
+          };
+          wakeRec.onend = () => {
+            wakeActive = false;
+            if (!document.hidden && localStorage.getItem('sw_wake_word') !== '0' && !(typeof liveTalkOn !== 'undefined' && liveTalkOn)) {
+              setTimeout(armWakeListener, 900);
+            }
+          };
+          wakeRec.onerror = () => { wakeActive = false; };
+          wakeRec.start();
+        } catch { wakeActive = false; }
+      }
+      window.addEventListener('pointerdown', () => { keepAwake(); armWakeListener(); }, { once: true });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { keepAwake(); setTimeout(armWakeListener, 400); }
+      });
+    })();
+
     // 1. High-FPS Lightweight Starfield + Holographic 3D Soundwave Core (Zero getComputedStyle Thrashing!)
     window.__swColors = { orb: [139, 92, 246], acc: [56, 189, 248] };
     function hexToRgb(hex) {
