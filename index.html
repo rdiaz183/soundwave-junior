@@ -1272,7 +1272,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           } else if (msg.type === 'ui_update' && msg.saved) {
             const ov = msg.saved;
             setOrbThemeColors(ov.coreColor || ov.orb_color || '', ov.accent || ov.accent_color || '');
-          } else if (msg.type === 'mobile_update') {
+          } else if (msg.type === 'mobile_update' || msg.type === 'ui_reload') {
             checkLiveAutoUpdate();
           }
         };
