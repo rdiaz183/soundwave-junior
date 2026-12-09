@@ -809,33 +809,44 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
     })();
 
-    // 0b. Hands-Free "Soundwave" Wake-Word Auto-Start Listener + Screen WakeLock (uses Phone Mic/Audio when app is active)
+    // 0b. Hands-Free "Soundwave" Wake-Word Auto-Start Listener + Screen WakeLock (strictly coordinated with LIVE Talk so mic never collides!)
     (function initWakeWordEngine() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return;
       let wakeRec = null;
       let wakeActive = false;
+      let wakePaused = false;
+      let wakeTimer = 0;
       async function keepAwake() {
         try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {}
       }
+      function stopWakeNow() {
+        wakePaused = true;
+        if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = 0; }
+        wakeActive = false;
+        if (wakeRec) {
+          try { wakeRec.onend = null; wakeRec.onerror = null; wakeRec.onresult = null; wakeRec.abort(); } catch {}
+          wakeRec = null;
+        }
+      }
       function armWakeListener() {
-        if (wakeActive || document.hidden) return;
+        if (wakePaused || wakeActive || document.hidden) return;
         if (typeof liveTalkOn !== 'undefined' && liveTalkOn) return;
         if (localStorage.getItem('sw_wake_word') === '0') return;
         try {
-          wakeRec = new SR();
-          wakeRec.continuous = true;
-          wakeRec.interimResults = true;
-          wakeRec.lang = 'en-US';
+          const r = new SR();
+          wakeRec = r;
+          r.continuous = true;
+          r.interimResults = true;
+          r.lang = 'en-US';
           wakeActive = true;
-          wakeRec.onresult = (ev) => {
-            if (typeof liveTalkOn !== 'undefined' && liveTalkOn) return;
+          r.onresult = (ev) => {
+            if (wakePaused || (typeof liveTalkOn !== 'undefined' && liveTalkOn)) return;
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
               const txt = (ev.results[i][0]?.transcript || '').trim();
               const m = txt.match(/(?:hey\s+|ok\s+)?sound\s*wave[,:\s]*(.*)/i);
               if (m) {
-                try { wakeRec.stop(); } catch {}
-                wakeActive = false;
+                stopWakeNow();
                 const cmd = (m[1] || '').trim();
                 if (cmd.length > 2 && ev.results[i].isFinal && typeof sendDirective === 'function') {
                   sendDirective(cmd);
@@ -848,19 +859,39 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
               }
             }
           };
-          wakeRec.onend = () => {
+          r.onend = () => {
+            if (wakeRec === r) wakeRec = null;
             wakeActive = false;
-            if (!document.hidden && localStorage.getItem('sw_wake_word') !== '0' && !(typeof liveTalkOn !== 'undefined' && liveTalkOn)) {
-              setTimeout(armWakeListener, 900);
+            if (!wakePaused && !document.hidden && localStorage.getItem('sw_wake_word') !== '0' && !(typeof liveTalkOn !== 'undefined' && liveTalkOn)) {
+              wakeTimer = setTimeout(armWakeListener, 1100);
             }
           };
-          wakeRec.onerror = () => { wakeActive = false; };
-          wakeRec.start();
-        } catch { wakeActive = false; }
+          r.onerror = () => {
+            if (wakeRec === r) wakeRec = null;
+            wakeActive = false;
+          };
+          r.start();
+        } catch { wakeRec = null; wakeActive = false; }
       }
-      window.addEventListener('pointerdown', () => { keepAwake(); armWakeListener(); }, { once: true });
+      window.__swPauseWakeWord = stopWakeNow;
+      window.__swResumeWakeWord = () => {
+        wakePaused = false;
+        if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = 0; }
+        if (!document.hidden && !(typeof liveTalkOn !== 'undefined' && liveTalkOn)) {
+          wakeTimer = setTimeout(armWakeListener, 650);
+        }
+      };
+      window.addEventListener('pointerdown', (ev) => {
+        keepAwake();
+        const t = ev && ev.target;
+        if (t && t.closest && t.closest('#micBtn, #orbBtn, #accountAuthGate')) return;
+        if (!wakePaused && !(typeof liveTalkOn !== 'undefined' && liveTalkOn)) {
+          wakeTimer = setTimeout(armWakeListener, 350);
+        }
+      }, { once: true });
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) { keepAwake(); setTimeout(armWakeListener, 400); }
+        if (document.hidden) { stopWakeNow(); }
+        else { keepAwake(); wakePaused = false; if (!(typeof liveTalkOn !== 'undefined' && liveTalkOn)) wakeTimer = setTimeout(armWakeListener, 600); }
       });
     })();
 
@@ -1405,10 +1436,10 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         } catch {}
       }
     }
-    // Instant OTA update check every 15s AND the moment user wakes/returns to the app
-    setInterval(() => { try { checkForAutoUpdate(); } catch {} }, 15000);
+    // Instant OTA update + tunnel sync check every 15s AND the moment user wakes/returns to the app
+    setInterval(() => { try { checkLiveAutoUpdate(); } catch {} }, 15000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) { try { checkForAutoUpdate(); } catch {} }
+      if (!document.hidden) { try { checkLiveAutoUpdate(); } catch {} }
     });
 
     let hasSelfUiColor = false;
@@ -2438,6 +2469,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       stopAllVoicePlayback();
       setLiveCaption('');
       stateLbl.textContent = reasonMsg || '';
+      if (window.__swResumeWakeWord) window.__swResumeWakeWord();
     }
 
     async function listenViaPcWhisper() {
@@ -2559,6 +2591,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     }
 
     function listenOnce() {
+      if (window.__swPauseWakeWord) window.__swPauseWakeWord();
       clearListenTimers();
       if (!liveTalkOn) return;
       if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
@@ -2709,13 +2742,14 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     }
 
     function startLiveTalk() {
+      if (window.__swPauseWakeWord) window.__swPauseWakeWord();
       unlockMobileAudio();
       liveTalkOn = true;
       consecutiveRecErrors = 0;
       micBtn.classList.add('live-on');
       micBtn.textContent = 'END';
       stopAllVoicePlayback();
-      listenOnce();
+      setTimeout(() => { if (liveTalkOn) listenOnce(); }, 80);
     }
 
     // Core Orb Tap: Start Live Talk, OR Instant Gemini-Live Barge-In while Speaking/Thinking, OR send Whisper clip immediately!
