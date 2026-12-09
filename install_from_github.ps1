@@ -1,10 +1,6 @@
-﻿<#
-.SYNOPSIS
-    Soundwave OS — 1-Line Portable Installer for Any Windows 10/11 PC or Hardware Upgrade.
-.DESCRIPTION
-    Run in PowerShell on any fresh Windows PC:
-      irm https://raw.githubusercontent.com/rdiaz183/sound-waver/main/install_from_github.ps1 | iex
-#>
+﻿# Soundwave OS — 1-Line Portable Installer for Any Windows 10/11 PC or Hardware Upgrade
+# Run in PowerShell:
+#   irm https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/install_from_github.ps1 | iex
 $ErrorActionPreference = "Stop"
 
 $RepoUrl    = "https://github.com/rdiaz183/sound-waver.git"
@@ -79,9 +75,11 @@ try {
     $sc.Save()
 } catch {}
 
-if (Test-Path "$InstallDir\models\download_models.ps1") {
-    Write-Host "[MODELS] Ensuring core local AI models are provisioned..." -ForegroundColor Cyan
+if ((Test-Path "$InstallDir\models\download_models.ps1") -and -not (Get-ChildItem "$InstallDir\models\live\*.gguf" -ErrorAction SilentlyContinue)) {
+    Write-Host "[MODELS] Provisioning core local AI models on fresh install..." -ForegroundColor Cyan
     try { & "$InstallDir\models\download_models.ps1" } catch { Write-Warning "Optional model script note: $_" }
+} else {
+    Write-Host "[OK] Local AI models already provisioned." -ForegroundColor Green
 }
 
 Write-Host "[HEAL] Running autonomous self-heal & dependency verification..." -ForegroundColor Cyan
