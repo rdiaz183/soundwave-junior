@@ -3498,7 +3498,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       } catch {}
     })();
 
-    // Hardware Screen-Lock Sync (ZERO idle timeout while screen stays active; NEVER glitches during biometric dialog or Sign-In!)
+    // Hardware Screen-Lock Sync (ZERO idle timeout while active! Native Android APK locks strictly on ACTION_SCREEN_OFF via KeyguardManager.)
+    let _hiddenSinceTs = 0;
     function armDeviceHardwareLock() {
       if (isCapacitor || _bioPromptActive) return;
       if (Date.now() - _bioUnlockedAt < 6000) return;
@@ -3509,11 +3510,14 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         if (gate) gate.style.display = 'flex';
       }
     }
-    armDeviceHardwareLock();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) armDeviceHardwareLock();
+      if (document.hidden) {
+        _hiddenSinceTs = Date.now();
+      } else if (_hiddenSinceTs && (Date.now() - _hiddenSinceTs) > 15000) {
+        _hiddenSinceTs = 0;
+        armDeviceHardwareLock();
+      }
     });
-    window.addEventListener('pagehide', armDeviceHardwareLock);
     setTimeout(refreshMobileGoogleStatus, 1400);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
