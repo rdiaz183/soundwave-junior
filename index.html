@@ -478,6 +478,25 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 .modal-card::-webkit-scrollbar-thumb { background: var(--glass-edge); border-radius: 10px; }
 .subject-sphere, .cap-tile, .dock button { transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; }
 @media (max-width: 430px) { .dock { max-width: 96%; } }
+
+    /* Mobile UX Round 1: Beginner-Friendly Touch Clarity & Comfortable Spacing (09:03) */
+.subject-sphere { min-width: 64px; min-height: 64px; touch-action: manipulation; }
+.cap-tile { padding: 16px; border-radius: 20px; box-sizing: border-box; }
+.reply-card { line-height: 1.5; font-size: clamp(0.9rem, 4vw, 1rem); }
+.dock button, .mic-btn { font-size: 1.2rem; padding: 12px; border-radius: 50%; }
+@media (max-width: 600px) {
+  .subject-sphere { transform: scale(1.1); }
+  .cap-tile { margin: 6px; padding: 12px; }
+  .reply-card { margin: 10px 8px; border-width: 1.5px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .subject-sphere { min-width: 48px; min-height: 48px; }
+  .cap-tile { padding: 8px; margin: 4px; }
+  .reply-card { padding: 8px; font-size: 0.85rem; }
+  .dock { padding: 4px; }
+}
+.cap-tile:active, .subject-sphere:active, .dock button:active { transform: scale(0.95); }
+.reply-card * { pointer-events: auto; }
 </style>
 </head>
 <body>
