@@ -917,12 +917,19 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       const sc = document.getElementById('starCanvas');
       const sctx = sc.getContext('2d', { alpha: true });
       let stars = [];
+      let starW = window.innerWidth, starH = window.innerHeight;
       function resizeStars() {
-        sc.width = window.innerWidth;
-        sc.height = window.innerHeight;
-        stars = Array.from({ length: 48 }, () => ({
-          x: Math.random() * sc.width,
-          y: Math.random() * sc.height,
+        const dpr = window.devicePixelRatio || 1;
+        starW = window.innerWidth;
+        starH = window.innerHeight;
+        sc.width = Math.round(starW * dpr);
+        sc.height = Math.round(starH * dpr);
+        sc.style.width = starW + 'px';
+        sc.style.height = starH + 'px';
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        stars = Array.from({ length: 72 }, () => ({
+          x: Math.random() * starW,
+          y: Math.random() * starH,
           r: Math.random() * 1.3 + 0.35,
           a: Math.random(),
           s: (Math.random() * 0.014 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
@@ -935,11 +942,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       const cc = document.getElementById('coreCanvas');
       const cctx = cc.getContext('2d', { alpha: true });
       const orbWrap = document.getElementById('orbBtn');
+      function resizeCore() {
+        const dpr = window.devicePixelRatio || 1;
+        cc.width = Math.round(280 * dpr);
+        cc.height = Math.round(280 * dpr);
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCore();
+      window.addEventListener('resize', resizeCore);
       let t = 0;
-      let lastFrameTs = 0;
 
-      // Pre-generate 3D Galaxy Central Brain Particle Halo (mobile-optimized count, identical volumetric look)
-      const haloPts = Array.from({ length: 82 }, () => {
+      // Full high-DPI 3D Galaxy Central Brain Particle Halo at native device refresh rate (60-120Hz)
+      const haloPts = Array.from({ length: 112 }, () => {
         const u = Math.random(), v = Math.random();
         const theta = u * 2 * Math.PI;
         const phi = Math.acos(2 * v - 1);
@@ -947,21 +961,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         return { theta, phi, sinPhi: Math.sin(phi), cosPhi: Math.cos(phi), rad, speed: 0.25 + Math.random() * 0.45, sz: 1.0 + Math.random() * 1.4 };
       });
 
-      function frame(now) {
+      function frame() {
         requestAnimationFrame(frame);
         if (document.hidden) return;
-        // Cap canvas redraw smoothly at ~30fps on mobile to keep main thread & touch/mic 100% instant!
-        if (now - lastFrameTs < 30) return;
-        lastFrameTs = now;
 
-        // Draw subtle drifting starfield
-        sctx.clearRect(0, 0, sc.width, sc.height);
+        // Draw crisp high-DPI starfield at native device resolution & refresh rate
+        sctx.clearRect(0, 0, starW, starH);
         for (let idx = 0; idx < stars.length; idx++) {
           const st = stars[idx];
           st.a += st.s;
           if (st.a > 0.9 || st.a < 0.15) st.s *= -1;
           st.y -= st.vy;
-          if (st.y < -2) { st.y = sc.height + 2; st.x = Math.random() * sc.width; }
+          if (st.y < -2) { st.y = starH + 2; st.x = Math.random() * starW; }
           sctx.fillStyle = `rgba(186,230,253,${st.a.toFixed(2)})`;
           sctx.fillRect(st.x, st.y, st.r * 2, st.r * 2);
         }
@@ -1288,7 +1299,9 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         mv.setAttribute('camera-controls', '');
         mv.setAttribute('auto-rotate', '');
         mv.setAttribute('ar', '');
-        mv.setAttribute('shadow-intensity', '1');
+        mv.setAttribute('shadow-intensity', '1.25');
+        mv.setAttribute('exposure', '1.15');
+        mv.setAttribute('tone-mapping', 'aces');
         mv.style.background = 'radial-gradient(circle, #111b33 0%, #03050c 100%)';
         mediaBody.appendChild(mv);
         const dlBtn = document.createElement('button');
