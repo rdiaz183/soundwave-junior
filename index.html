@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -2312,6 +2312,44 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       return null;
     }
 
+    function setTextWithLinks(el, text) {
+      if (!el) return;
+      const raw = String(text || '');
+      el.innerHTML = '';
+      const urlRe = /(https?:\/\/[^\s<>"')]+)/gi;
+      let lastIdx = 0;
+      let m;
+      while ((m = urlRe.exec(raw)) !== null) {
+        if (m.index > lastIdx) {
+          el.appendChild(document.createTextNode(raw.slice(lastIdx, m.index)));
+        }
+        const cleanUrl = m[1].replace(/[.,;:!?]+$/, '');
+        const trail = m[1].slice(cleanUrl.length);
+        const a = document.createElement('a');
+        a.href = cleanUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = cleanUrl;
+        a.style.cssText = 'color:#38bdf8;text-decoration:underline;word-break:break-all;font-weight:700;';
+        a.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openUrl === 'function') {
+            window.SoundwaveDevice.openUrl(cleanUrl);
+          } else {
+            const appHint = /youtube\.com|youtu\.be/i.test(cleanUrl) ? 'youtube' : (/maps\.google/i.test(cleanUrl) ? 'maps' : 'chrome');
+            openOnPhoneDevice(appHint, cleanUrl);
+          }
+        };
+        el.appendChild(a);
+        if (trail) el.appendChild(document.createTextNode(trail));
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < raw.length) {
+        el.appendChild(document.createTextNode(raw.slice(lastIdx)));
+      }
+    }
+
     function openOnPhoneDevice(appName, url) {
       try {
         if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === 'function') {
@@ -2478,7 +2516,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         return `Affirmative. Opening your phone calendar to add "${title}".`;
       }
 
-      // 4b. Open Phone Browser / Native Mobile Apps / Settings directly ON THIS PHONE (NEVER opens Desktop PC Chrome or PC apps!)
+      // 4b. Open Phone Browser / ANY Installed Native Mobile App / Settings directly ON THIS PHONE (NEVER opens Desktop PC Chrome or PC apps!)
       const openPhoneM = text.trim().match(/^(?:soundwave,?\s*)?(?:open|launch|start|pull\s+up|go\s+to)\s+(?:up\s+)?(?:my\s+|the\s+)?(?:phone'?s?\s+|mobile\s+)?(.+?)[.!?]*$/i);
       if (openPhoneM && !/\b(?:3d\s+studio|render|generate|blender|unreal|image|picture|video|coloring|game)\b/i.test(low)) {
         const rawTgt = openPhoneM[1].trim();
@@ -2533,7 +2571,15 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
             urlV = /^https?:\/\//i.test(u) ? u : ('https://' + u);
           }
           openOnPhoneDevice(appK, urlV);
-          return `Affirmative. Opening ${rawTgt} on your phone.`;
+          return `Affirmative. Opening ${rawTgt} on your phone.${urlV ? ' ' + urlV : ''}`;
+        }
+        // Dynamic Universal Installed-App Launcher: try opening ANY installed app on this phone via native PackageManager!
+        if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === 'function' && rawTgt.split(/\s+/).length <= 4) {
+          try {
+            if (window.SoundwaveDevice.openApp(rawTgt, '')) {
+              return `Affirmative. Opening ${rawTgt} on your phone.`;
+            }
+          } catch {}
         }
       }
 
@@ -2553,6 +2599,44 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
 
       return null;
+    }
+
+    function setTextWithLinks(el, text) {
+      if (!el) return;
+      const raw = String(text || '');
+      el.innerHTML = '';
+      const urlRe = /(https?:\/\/[^\s<>"')]+)/gi;
+      let lastIdx = 0;
+      let m;
+      while ((m = urlRe.exec(raw)) !== null) {
+        if (m.index > lastIdx) {
+          el.appendChild(document.createTextNode(raw.slice(lastIdx, m.index)));
+        }
+        const cleanUrl = m[1].replace(/[.,;:!?]+$/, '');
+        const trail = m[1].slice(cleanUrl.length);
+        const a = document.createElement('a');
+        a.href = cleanUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = cleanUrl;
+        a.style.cssText = 'color:#38bdf8;text-decoration:underline;word-break:break-all;font-weight:700;';
+        a.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openUrl === 'function') {
+            window.SoundwaveDevice.openUrl(cleanUrl);
+          } else {
+            const appHint = /youtube\.com|youtu\.be/i.test(cleanUrl) ? 'youtube' : (/maps\.google/i.test(cleanUrl) ? 'maps' : 'chrome');
+            openOnPhoneDevice(appHint, cleanUrl);
+          }
+        };
+        el.appendChild(a);
+        if (trail) el.appendChild(document.createTextNode(trail));
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < raw.length) {
+        el.appendChild(document.createTextNode(raw.slice(lastIdx)));
+      }
     }
 
     function openOnPhoneDevice(appName, url) {
@@ -2639,7 +2723,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         if (localEdgeReply) {
           orbBtn.classList.remove('thinking');
           appendMsg(localEdgeReply, 'ai');
-          replyText.textContent = localEdgeReply;
+          setTextWithLinks(replyText, localEdgeReply);
           replyToast.style.display = 'block';
           setLiveCaption('');
           await speakBrowser(localEdgeReply);
@@ -2762,7 +2846,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           replyToast.style.display = 'none';
           showMediaInCenter(mediaList);
         } else {
-          replyText.textContent = reply;
+          setTextWithLinks(replyText, reply);
           replyToast.style.display = 'block';
           const recs = data.receipts || [];
           for (const rc of recs) {
@@ -3836,7 +3920,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     });
     setTimeout(refreshMobileGoogleStatus, 1400);
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
