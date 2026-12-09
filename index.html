@@ -1376,9 +1376,9 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
                 await Promise.all(ks.map(k => caches.delete(k)));
               }
             } catch {}
-            // Force cache-busting reload so Android Chrome / Capacitor NEVER keeps stale HTML!
-            const nextUrl = location.origin + location.pathname + '?v=' + encodeURIComponent(v.version) + (token ? '&token=' + encodeURIComponent(token) : '');
-            setTimeout(() => location.replace(nextUrl), 500);
+            // Force cache-busting reload so Android Chrome / iOS PWA NEVER keeps stale HTML!
+            const nextUrl = location.origin + location.pathname + '?v=' + encodeURIComponent(v.version) + '&_r=' + Date.now() + (token ? '&token=' + encodeURIComponent(token) : '');
+            setTimeout(() => location.replace(nextUrl), 350);
             return;
           } else if (v.version) {
             localStorage.setItem('sw_jr_ver', v.version);
@@ -1387,6 +1387,11 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
         } catch {}
       }
     }
+    // Instant OTA update check every 15s AND the moment user wakes/returns to the app
+    setInterval(() => { try { checkForAutoUpdate(); } catch {} }, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { try { checkForAutoUpdate(); } catch {} }
+    });
 
     let hasSelfUiColor = false;
     function syncLiveCoreColor() {
