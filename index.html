@@ -1506,34 +1506,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       } catch {}
     }
 
-    let mirrorWs = null;
-    let mirrorWsTimer = 0;
     function connectDesktopMirrorWs() {
-      try {
-        if (mirrorWs && (mirrorWs.readyState === WebSocket.OPEN || mirrorWs.readyState === WebSocket.CONNECTING)) return;
-        const base = apiBase || location.origin;
-        if (!/^https?:\/\//i.test(base)) return;
-        const wsUrl = base.replace(/^http/i, 'ws').replace(/\/$/, '') + '/ws';
-        const ws = new WebSocket(wsUrl);
-        mirrorWs = ws;
-        ws.onopen = () => {};
-        ws.onmessage = (ev) => {
-          let msg = null;
-          try { msg = JSON.parse(ev.data); } catch {}
-          if (!msg) return;
-          // Strict Device Isolation (Directive 33): NEVER mirror Desktop conversations or Desktop media onto another user's phone!
-          // Only sync OTA updates or explicit UI theme reloads.
-          if (msg.type === 'mobile_update') {
-            checkLiveAutoUpdate();
-          }
-        };
-        ws.onclose = () => {
-          if (mirrorWs === ws) mirrorWs = null;
-          clearTimeout(mirrorWsTimer);
-          mirrorWsTimer = setTimeout(connectDesktopMirrorWs, 4500);
-        };
-        ws.onerror = () => { try { ws.close(); } catch {} };
-      } catch {}
+      // Strictly disabled on Mobile (Directive 33): Desktop Administrator session is 100% isolated from Mobile clients.
     }
 
     function switchDrawerTab(tab) {
