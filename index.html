@@ -2001,10 +2001,11 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
           try { localStorage.setItem('sw_device_id', id); } catch {}
           return id;
         })();
+        const uEmail = (localStorage.getItem('sw_google_email') || '').trim();
         const res = await fetch(api('/api/mobile/chat/stream'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token, 'X-Soundwave-Profile': userProfile },
-          body: JSON.stringify({ text: clean, source: 'mobile', profile: userProfile || 'adult', device_id: devId }),
+          body: JSON.stringify({ text: clean, source: 'mobile', profile: userProfile || 'adult', device_id: devId, user_email: uEmail }),
           signal: activeChatCtrl.signal
         });
         clearTimeout(connectTimer);
