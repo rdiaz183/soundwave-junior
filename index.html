@@ -1947,7 +1947,30 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       btn.textContent = isKids ? 'KIDS' : 'ADULT';
       btn.classList.toggle('kids', isKids);
     }
-    function toggleProfile() {
+    async function toggleProfile() {
+      if (userProfile === 'Children') {
+        try {
+          const stRes = await fetch(apiBase + '/api/family/child-devices');
+          if (stRes.ok) {
+            const st = await stRes.json();
+            if (st && st.parent_pin_set) {
+              const entered = window.prompt('Parental Override PIN required to switch to Adult mode:');
+              if (entered === null || !String(entered).trim()) return;
+              const vRes = await fetch(apiBase + '/api/family/verify-pin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pin: String(entered).trim() }),
+              });
+              const vData = vRes.ok ? await vRes.json() : { verified: false };
+              if (!vData.verified) {
+                replyText.textContent = 'Incorrect Parental PIN — Child Account protection stays locked.';
+                replyToast.style.display = 'block';
+                return;
+              }
+            }
+          }
+        } catch {}
+      }
       userProfile = (userProfile === 'Adults') ? 'Children' : 'Adults';
       localStorage.setItem('sw_profile', userProfile);
       renderProfileBtn();
