@@ -734,7 +734,13 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       <div id="updateBanner" class="update-banner">Updating Soundwave automatically...</div>
 
       <div id="replyToast">
-        <button class="close-x" onclick="document.getElementById('replyToast').style.display='none'" aria-label="Close reply">&times;</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid rgba(56,189,248,0.16);">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="replySpeakBtn" class="hdr-btn" onclick="toggleMobileVoicePauseOrSpeak()" title="Pause / Resume right where Soundwave stopped, or Listen">🔊 LISTEN</button>
+            <button type="button" id="replyMuteBtn" class="hdr-btn" onclick="toggleMobileVoiceMute()" title="Mute / Unmute auto-voice to read silently">🔊</button>
+          </div>
+          <button class="close-x" style="position:static;padding:2px 6px;" onclick="document.getElementById('replyToast').style.display='none'" aria-label="Close reply">&times;</button>
+        </div>
         <div id="replyText"></div>
       </div>
 
@@ -1657,6 +1663,64 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     let voicePitch = parseFloat(localStorage.getItem('sw_phone_pitch_v2') || '1.00') || 1.00;
     let voiceRate = parseFloat(localStorage.getItem('sw_phone_rate') || '1.00') || 1.00;
     let speakPulseTimer = 0;
+    let voicePaused = false;
+    let voiceMuted = localStorage.getItem('sw_voice_muted') === '1';
+
+    function updateReplyVoiceControls() {
+      const sb = document.getElementById('replySpeakBtn');
+      const mb = document.getElementById('replyMuteBtn');
+      const speakingNow = (livePhase === 'speaking') && !voicePaused;
+      if (sb) {
+        sb.textContent = voicePaused ? '▶ RESUME' : (speakingNow ? '⏸ PAUSE' : '🔊 LISTEN');
+        sb.classList.toggle('kids', voicePaused || speakingNow);
+      }
+      if (mb) {
+        mb.textContent = voiceMuted ? '🔇 MUTED' : '🔊';
+        mb.classList.toggle('kids', voiceMuted);
+      }
+    }
+    setTimeout(updateReplyVoiceControls, 60);
+
+    async function toggleMobileVoicePauseOrSpeak() {
+      unlockMobileAudio();
+      // 1. If currently paused -> RESUME AT THE EXACT MILLISECOND WHERE IT STOPPED!
+      if (voicePaused) {
+        voicePaused = false;
+        try { if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume(); } catch {}
+        try { if (voiceAudio && voiceAudio.src && voiceAudio.paused && !voiceAudio.ended) voiceAudio.play().catch(() => {}); } catch {}
+        try { if ('speechSynthesis' in window && window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch {}
+        orbBtn.classList.add('speaking');
+        updateReplyVoiceControls();
+        return;
+      }
+      // 2. If currently speaking -> PAUSE AT THE EXACT MILLISECOND (preserves exact position!)
+      if (isCurrentlySpeaking()) {
+        voicePaused = true;
+        try { if (audioCtx && audioCtx.state === 'running') await audioCtx.suspend(); } catch {}
+        try { if (voiceAudio && !voiceAudio.paused) voiceAudio.pause(); } catch {}
+        try { if ('speechSynthesis' in window && window.speechSynthesis.speaking) window.speechSynthesis.pause(); } catch {}
+        orbBtn.classList.remove('speaking');
+        updateReplyVoiceControls();
+        return;
+      }
+      // 3. Not speaking -> read the current response aloud from the start
+      const txt = (replyText && replyText.textContent || '').trim();
+      if (txt) {
+        voicePaused = false;
+        speakBrowser(txt, true);
+      }
+    }
+
+    async function toggleMobileVoiceMute() {
+      voiceMuted = !voiceMuted;
+      try { localStorage.setItem('sw_voice_muted', voiceMuted ? '1' : '0'); } catch {}
+      if (voiceMuted && isCurrentlySpeaking() && !voicePaused) {
+        await toggleMobileVoicePauseOrSpeak();
+      } else if (!voiceMuted && voicePaused) {
+        await toggleMobileVoicePauseOrSpeak();
+      }
+      updateReplyVoiceControls();
+    }
 
     function updateVoiceBtnLabel() {
       const vb = document.getElementById('voiceBtn');
@@ -1863,8 +1927,10 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
     function stopAllVoicePlayback() {
       speakGen++;
+      voicePaused = false;
       for (const c of activeTtsCtrls) { try { c.abort(); } catch {} }
       activeTtsCtrls.clear();
+      try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); } catch {}
       if (activeBufferSource) {
         try { activeBufferSource.onended = null; activeBufferSource.stop(0); } catch {}
         try { activeBufferSource.disconnect(); } catch {}
@@ -1886,6 +1952,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       window._swActiveUtterance = null;
       window.__swAudioEnergy = 0;
       orbBtn.classList.remove('speaking');
+      updateReplyVoiceControls();
     }
 
     function isCurrentlySpeaking() {
@@ -1954,7 +2021,13 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
             activeBufferSource = src;
             src.onended = finish;
             startEnergyMeter();
-            safety = setTimeout(finish, Math.max(2000, Math.ceil(decoded.duration * 1000) + 2000));
+            // Do not prematurely expire while user has playback paused!
+            const waitWhileUnpaused = () => {
+              if (settled) return;
+              if (voicePaused) { safety = setTimeout(waitWhileUnpaused, 1200); return; }
+              finish();
+            };
+            safety = setTimeout(waitWhileUnpaused, Math.max(2500, Math.ceil(decoded.duration * 1000) + 2500));
             src.start(0);
           });
           return true;
@@ -2072,13 +2145,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       });
     }
 
-    async function speakBrowser(text) {
+    async function speakBrowser(text, forceSpeak) {
+      if (voiceMuted && !forceSpeak) {
+        updateReplyVoiceControls();
+        return;
+      }
       const chunks = splitForPhoneTts(text);
       if (!chunks.length) return;
       stopAllVoicePlayback();
       const myGen = speakGen;
       livePhase = 'speaking';
       orbBtn.classList.add('speaking');
+      updateReplyVoiceControls();
       stateLbl.textContent = liveTalkOn ? 'LIVE · SPEAKING (TAP CORE TO INTERRUPT)' : 'SPEAKING...';
 
       // Prefetch chunk 0 immediately and prefetch chunk i+1 in parallel while chunk i plays (zero gap!)
@@ -2102,6 +2180,8 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       if (speakPulseTimer) { clearInterval(speakPulseTimer); speakPulseTimer = 0; }
       window.__swAudioEnergy = 0;
       orbBtn.classList.remove('speaking');
+      if (myGen === speakGen) { livePhase = 'idle'; voicePaused = false; }
+      updateReplyVoiceControls();
     }
 
     // Progressive Sentence Speech Queue with Parallel Audio Prefetching (Gemini-Live Zero-Gap Streaming!)
@@ -2154,18 +2234,20 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
       return {
         push(sentence) {
-          if (!sentence || myGen !== speakGen) return;
+          if (!sentence || myGen !== speakGen || voiceMuted) return;
           enqueueChunks(sentence);
           if (wakeResolve) wakeResolve();
           pump();
+          updateReplyVoiceControls();
         },
         close(fallbackFullReply) {
-          if (spokeCount === 0 && queue.length === 0 && fallbackFullReply && myGen === speakGen) {
+          if (!voiceMuted && spokeCount === 0 && queue.length === 0 && fallbackFullReply && myGen === speakGen) {
             enqueueChunks(fallbackFullReply);
           }
           streamClosed = true;
           if (wakeResolve) wakeResolve();
           if (!running) pump();
+          updateReplyVoiceControls();
         },
         done: donePromise,
         getSpokeCount: () => spokeCount
