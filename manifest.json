@@ -1,8 +1,8 @@
 {
-  "name": "Soundwave Junior",
+  "name": "Soundwave OS",
   "short_name": "Soundwave",
-  "description": "Soundwave Junior — 1-Click Installable Phone, Tablet & TV Companion for Soundwave OS",
-  "start_url": "./index.html",
+  "description": "Soundwave OS — Cross-Device Voice & AI Partner Companion for Phone, Tablet, and Chromebook",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

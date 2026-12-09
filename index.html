@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Soundwave" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./decepticon-logo.png" />
-  <link rel="apple-touch-icon" href="./decepticon-logo.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/decepticon-logo.png" />
+  <link rel="apple-touch-icon" href="/decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
@@ -537,7 +537,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   <div class="nebula"></div>
 
   <div id="authGate" style="display:none;position:fixed;inset:0;z-index:999;background:#03050c;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:24px;text-align:center;">
-    <img src="./decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <img src="/decepticon-logo.png" alt="Soundwave" style="width:76px;height:76px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.22em;font-size:20px;">SOUNDWAVE JUNIOR</h2>
     <p style="color:#94a3b8;font-size:14px;max-width:320px;">Protected by Google Sign-In &amp; Owner Approval. Sign in with your Google account to link to your home PC Soundwave OS.</p>
     <div id="gSignInBtn"></div>
@@ -568,7 +568,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
   <!-- Native Device Biometric / PIN Unlock Overlay (when enabled by mobile user) -->
   <div id="biometricLockGate" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(2,5,14,0.97);backdrop-filter:blur(20px);align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;text-align:center;">
-    <img src="./decepticon-logo.png" alt="Soundwave Lock" style="width:72px;height:72px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <img src="/decepticon-logo.png" alt="Soundwave Lock" style="width:72px;height:72px;filter:drop-shadow(0 0 18px var(--orb));" />
     <h2 style="letter-spacing:0.2em;font-size:18px;">SOUNDWAVE DEVICE LOCK</h2>
     <p style="font-size:13px;color:var(--muted);max-width:300px;">Verify with your phone's built-in Face ID, Fingerprint, Passkey, or Device PIN to unlock Soundwave.</p>
     <button type="button" class="install-cta" style="min-height:46px;padding:0 24px;font-size:12px;" onclick="unlockWithDeviceBiometric()">UNLOCK WITH DEVICE SECURITY</button>
@@ -661,7 +661,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   <div class="app">
     <header>
       <div class="brand">
-        <img src="./decepticon-logo.png" alt="Soundwave" />
+        <img src="/decepticon-logo.png" alt="Soundwave" />
         <h1>SOUNDWAVE</h1>
       </div>
       <div class="hdr-actions">
@@ -675,7 +675,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     <main class="stage">
       <button id="orbBtn" class="core-wrap" title="Tap to Speak with Soundwave" aria-label="Tap to Speak">
         <canvas id="coreCanvas" width="280" height="280"></canvas>
-        <img class="core-emblem" src="./decepticon-logo.png" alt="Soundwave Central Brain" />
+        <img class="core-emblem" src="/decepticon-logo.png" alt="Soundwave Central Brain" />
       </button>
       <div id="stateLbl" class="state-lbl" style="min-height:14px;"></div>
       <div id="liveCaption" class="live-caption"></div>
@@ -3025,7 +3025,7 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
     }
     setTimeout(refreshMobileGoogleStatus, 1400);
 
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
 </body>
 </html>
