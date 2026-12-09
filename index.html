@@ -422,6 +422,37 @@
     <div id="authErr" style="color:#fb7185;font-size:12px;font-family:monospace;"></div>
   </div>
 
+  <!-- Mobile Per-User Google Ecosystem + Native Device Biometric Security Modal -->
+  <div id="googleMobileModal" style="display:none;position:fixed;inset:0;z-index:997;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card" style="max-height:86dvh;overflow-y:auto;">
+      <h3 style="letter-spacing:0.12em;font-size:15px;color:#34d399;">CONNECT YOUR GOOGLE ACCOUNT</h3>
+      <p style="font-size:12.5px;color:var(--muted);">Connect your own Google email on this phone (separate from Desktop). Soundwave will utilize Drive, Gmail, Calendar, Docs, Sheets, Slides &amp; YouTube securely.</p>
+      <div id="mobileGoogleBadge" style="font-size:11px;font-family:monospace;color:#7dd3fc;">Not connected on this device yet.</div>
+      <input id="mobileGoogleEmail" type="email" placeholder="your.email@gmail.com" autocomplete="email" />
+      <input id="mobileGoogleAppPw" type="password" placeholder="Optional: 16-letter Gmail App Password (for live inbox)" />
+      <input id="mobileGoogleToken" type="password" placeholder="Optional: Google Drive OAuth Access Token (all Drive files)" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:2px;">
+        <button type="button" id="biometricBtn" class="hdr-btn" style="min-height:42px;padding:0 12px;border-color:rgba(56,189,248,0.6);color:#bae6fd;" onclick="setupOrVerifyDeviceBiometric()">🔒 Enable FaceID / Fingerprint / PIN</button>
+        <button type="button" class="hdr-btn" style="min-height:42px;padding:0 12px;border-color:rgba(52,211,153,0.55);color:#6ee7b7;" onclick="browseMobileGoogleDrive()">📁 Browse Drive Files</button>
+      </div>
+      <div id="mobileDriveList" style="display:none;max-height:140px;overflow-y:auto;font-size:11px;font-family:monospace;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:8px;"></div>
+      <div id="mobileGoogleMsg" style="font-size:11.5px;color:#fbbf24;min-height:16px;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+        <button type="button" class="hdr-btn" style="min-height:42px;padding:0 14px;" onclick="document.getElementById('googleMobileModal').style.display='none'">Close</button>
+        <button type="button" class="install-cta" style="min-height:42px;padding:0 16px;" onclick="saveMobileGoogleAccount()">Connect Google</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native Device Biometric / PIN Unlock Overlay (when enabled by mobile user) -->
+  <div id="biometricLockGate" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(2,5,14,0.97);backdrop-filter:blur(20px);align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;text-align:center;">
+    <img src="/decepticon-logo.png" alt="Soundwave Lock" style="width:72px;height:72px;filter:drop-shadow(0 0 18px var(--orb));" />
+    <h2 style="letter-spacing:0.2em;font-size:18px;">SOUNDWAVE DEVICE LOCK</h2>
+    <p style="font-size:13px;color:var(--muted);max-width:300px;">Verify with your phone's built-in Face ID, Fingerprint, Passkey, or Device PIN to unlock Soundwave.</p>
+    <button type="button" class="install-cta" style="min-height:46px;padding:0 24px;font-size:12px;" onclick="unlockWithDeviceBiometric()">UNLOCK WITH DEVICE SECURITY</button>
+    <div id="bioGateErr" style="font-size:12px;color:#fb7185;min-height:16px;"></div>
+  </div>
+
   <div id="hostModal">
     <div class="modal-card">
       <h3 style="letter-spacing:0.12em;font-size:15px;color:var(--accent);">HOME PC SOUNDWAVE HOST</h3>
@@ -556,9 +587,9 @@
           <span class="cap-tile-lbl" style="color:#e9d5ff;">3D STUDIO</span>
           <span class="cap-tile-sub">UE5 · GLB</span>
         </button>
-        <button type="button" class="cap-tile" onclick="sendDirective('Check my Google Gmail, Calendar, and 30GB GPU + 2TB storage status')">
-          <span class="cap-tile-lbl" style="color:#bae6fd;">GOOGLE</span>
-          <span class="cap-tile-sub">30G · 2TB</span>
+        <button type="button" id="googleMobileTile" class="cap-tile" onclick="openMobileGoogleModal()">
+          <span class="cap-tile-lbl" style="color:#6ee7b7;">GOOGLE</span>
+          <span id="googleTileSub" class="cap-tile-sub">CONNECT</span>
         </button>
       </div>
       <form id="cmdForm" class="dock">
@@ -2592,6 +2623,161 @@
       screen.orientation.addEventListener('change', () => setTimeout(syncDeviceOrientationLayout, 80));
     }
     syncDeviceOrientationLayout();
+
+    // 12. Per-Device Multi-User Google Account Connect + Full Drive Utilization + Native Device Biometric/PIN Security
+    function getMobileDeviceId() {
+      let id = localStorage.getItem('sw_mobile_device_id');
+      if (!id) {
+        id = 'mob_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('sw_mobile_device_id', id);
+      }
+      return id;
+    }
+
+    async function refreshMobileGoogleStatus() {
+      try {
+        const r = await fetch(api('/api/mobile/google/status?device_id=' + encodeURIComponent(getMobileDeviceId())), {
+          headers: { 'X-Soundwave-Token': token }
+        });
+        if (!r.ok) return;
+        const d = await r.json();
+        const badge = document.getElementById('mobileGoogleBadge');
+        const sub = document.getElementById('googleTileSub');
+        const emailEl = document.getElementById('mobileGoogleEmail');
+        if (d.connected && d.email) {
+          if (badge) badge.textContent = 'Connected: ' + d.email + ' (Drive · Gmail · Calendar · Docs · Sheets · YouTube)';
+          if (sub) sub.textContent = d.email.split('@')[0].slice(0, 10).toUpperCase();
+          if (emailEl && !emailEl.value) emailEl.value = d.email;
+        }
+      } catch {}
+    }
+
+    function openMobileGoogleModal() {
+      const m = document.getElementById('googleMobileModal');
+      if (m) m.style.display = 'flex';
+      refreshMobileGoogleStatus();
+      const bioBtn = document.getElementById('biometricBtn');
+      if (bioBtn && localStorage.getItem('sw_bio_cred_id')) {
+        bioBtn.textContent = '🔒 Biometric / PIN Active (Verify)';
+      }
+    }
+
+    async function saveMobileGoogleAccount() {
+      const msg = document.getElementById('mobileGoogleMsg');
+      const email = (document.getElementById('mobileGoogleEmail')?.value || '').trim();
+      const appPw = (document.getElementById('mobileGoogleAppPw')?.value || '').trim();
+      const oauthTok = (document.getElementById('mobileGoogleToken')?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        if (msg) msg.textContent = 'Enter a valid Google email address.';
+        return;
+      }
+      if (msg) msg.textContent = 'Connecting ' + email + '...';
+      try {
+        const r = await fetch(api('/api/mobile/google/connect'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Soundwave-Token': token },
+          body: JSON.stringify({
+            device_id: getMobileDeviceId(),
+            email,
+            app_password: appPw,
+            oauth_access_token: oauthTok,
+            biometric_enabled: Boolean(localStorage.getItem('sw_bio_cred_id')),
+          }),
+        });
+        const d = await r.json();
+        if (d.ok) {
+          if (msg) msg.textContent = 'Connected ' + d.email + ' across Drive, Gmail, Calendar & Google Workspace!';
+          refreshMobileGoogleStatus();
+        } else {
+          if (msg) msg.textContent = d.error || 'Could not connect Google account.';
+        }
+      } catch (e) {
+        if (msg) msg.textContent = 'Connection error: ' + e.message;
+      }
+    }
+
+    async function browseMobileGoogleDrive() {
+      const box = document.getElementById('mobileDriveList');
+      const msg = document.getElementById('mobileGoogleMsg');
+      if (box) { box.style.display = 'block'; box.textContent = 'Scanning Google Drive...'; }
+      try {
+        const r = await fetch(api('/api/mobile/google/drive/files?device_id=' + encodeURIComponent(getMobileDeviceId())), {
+          headers: { 'X-Soundwave-Token': token }
+        });
+        const d = await r.json();
+        if (d.files && d.files.length) {
+          box.innerHTML = d.files.slice(0, 30).map(f => `<div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.06);">📄 ${String(f.name || '').replace(/</g,'&lt;')}</div>`).join('');
+        } else {
+          box.innerHTML = `<div style="color:var(--muted);">${String(d.note || 'No local/API Drive files listed yet.')} <a href="https://drive.google.com/" target="_blank" style="color:#38bdf8;">Open Google Drive ↗</a></div>`;
+        }
+      } catch (e) {
+        if (msg) msg.textContent = 'Drive scan error: ' + e.message;
+      }
+    }
+
+    async function setupOrVerifyDeviceBiometric() {
+      const msg = document.getElementById('mobileGoogleMsg');
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        if (msg) msg.textContent = 'Device WebAuthn biometrics require HTTPS or localhost on a supported phone.';
+        return;
+      }
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const uid = new TextEncoder().encode(getMobileDeviceId());
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'Soundwave OS Mobile' },
+            user: { id: uid, name: document.getElementById('mobileGoogleEmail')?.value || 'soundwave-user', displayName: 'Soundwave Mobile User' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 45000,
+          },
+        });
+        if (cred && cred.rawId) {
+          const b64Id = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+          localStorage.setItem('sw_bio_cred_id', b64Id);
+          const bioBtn = document.getElementById('biometricBtn');
+          if (bioBtn) bioBtn.textContent = '🔒 Biometric / PIN Active';
+          if (msg) msg.textContent = 'Device FaceID / Fingerprint / PIN lock enabled for Soundwave Junior!';
+        }
+      } catch (e) {
+        if (msg) msg.textContent = 'Biometric setup cancelled or unavailable on this browser: ' + e.message;
+      }
+    }
+
+    async function unlockWithDeviceBiometric() {
+      const errEl = document.getElementById('bioGateErr');
+      const saved = localStorage.getItem('sw_bio_cred_id');
+      if (!saved || !window.PublicKeyCredential) {
+        document.getElementById('biometricLockGate').style.display = 'none';
+        return;
+      }
+      try {
+        const raw = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: raw }],
+            userVerification: 'required',
+            timeout: 45000,
+          },
+        });
+        document.getElementById('biometricLockGate').style.display = 'none';
+      } catch (e) {
+        if (errEl) errEl.textContent = 'Verification cancelled — try FaceID / Fingerprint / PIN again.';
+      }
+    }
+
+    // If user enabled native device biometric lock on this phone, require verification on app launch
+    if (localStorage.getItem('sw_bio_cred_id') && window.PublicKeyCredential) {
+      const gate = document.getElementById('biometricLockGate');
+      if (gate) gate.style.display = 'flex';
+    }
+    setTimeout(refreshMobileGoogleStatus, 1400);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
