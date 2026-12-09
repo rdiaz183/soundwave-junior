@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.103",
+  "version": "1.1.104",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-09 13:18:43",
-  "active_tunnel_url": "https://postcard-knit-angela-moments.trycloudflare.com",
+  "updated_at": "2026-12-09 13:19:02",
+  "active_tunnel_url": "https://conventional-explanation-semester-curve.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
