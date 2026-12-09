@@ -1427,6 +1427,11 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
               localStorage.setItem('sw_api_base', apiBase);
             }
           }
+          // Inside installed native Android APK (isCapacitor), ONLY sync the live tunnel URL silently — NEVER reload/glitch!
+          if (isCapacitor) {
+            if (v.version) localStorage.setItem('sw_jr_ver', v.version);
+            break;
+          }
           const prev = localStorage.getItem('sw_jr_ver');
           if (prev && v.version && prev !== v.version) {
             localStorage.setItem('sw_jr_ver', v.version);
@@ -1442,9 +1447,13 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
                 await Promise.all(ks.map(k => caches.delete(k)));
               }
             } catch {}
-            // Force cache-busting reload so Android Chrome / iOS PWA NEVER keeps stale HTML!
-            const nextUrl = location.origin + location.pathname + '?v=' + encodeURIComponent(v.version) + '&_r=' + Date.now() + (token ? '&token=' + encodeURIComponent(token) : '');
-            setTimeout(() => location.replace(nextUrl), 350);
+            // Force cache-busting reload only when user is NOT actively signing in or unlocking biometrics!
+            const acctOpen = document.getElementById('accountAuthGate')?.style.display === 'flex';
+            const bioOpen = document.getElementById('biometricLockGate')?.style.display === 'flex';
+            if (!acctOpen && !bioOpen) {
+              const nextUrl = location.origin + location.pathname + '?v=' + encodeURIComponent(v.version) + '&_r=' + Date.now() + (token ? '&token=' + encodeURIComponent(token) : '');
+              setTimeout(() => location.replace(nextUrl), 350);
+            }
             return;
           } else if (v.version) {
             localStorage.setItem('sw_jr_ver', v.version);
@@ -3241,13 +3250,18 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       }
     }
 
+    let _bioPromptActive = false;
+    let _bioUnlockedAt = 0;
+
     async function unlockWithDeviceBiometric() {
       const errEl = document.getElementById('bioGateErr');
       const saved = localStorage.getItem('sw_bio_cred_id');
-      if (!saved || !window.PublicKeyCredential) {
+      if (isCapacitor || !saved || !window.PublicKeyCredential) {
+        _bioUnlockedAt = Date.now();
         document.getElementById('biometricLockGate').style.display = 'none';
         return;
       }
+      _bioPromptActive = true;
       try {
         const raw = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
         const challenge = new Uint8Array(32);
@@ -3260,9 +3274,12 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
             timeout: 45000,
           },
         });
+        _bioUnlockedAt = Date.now();
         document.getElementById('biometricLockGate').style.display = 'none';
       } catch (e) {
         if (errEl) errEl.textContent = 'Verification cancelled — try FaceID / Fingerprint / PIN again.';
+      } finally {
+        setTimeout(() => { _bioPromptActive = false; }, 1200);
       }
     }
 
@@ -3373,8 +3390,12 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
       } catch {}
     })();
 
-    // Hardware Screen-Lock Sync (ZERO idle timeout while screen stays active; auto-locks ONLY when phone screen closes/locks)
+    // Hardware Screen-Lock Sync (ZERO idle timeout while screen stays active; NEVER glitches during biometric dialog or Sign-In!)
     function armDeviceHardwareLock() {
+      if (isCapacitor || _bioPromptActive) return;
+      if (Date.now() - _bioUnlockedAt < 6000) return;
+      const acctGate = document.getElementById('accountAuthGate');
+      if (acctGate && acctGate.style.display === 'flex') return;
       if (localStorage.getItem('sw_bio_cred_id') && window.PublicKeyCredential) {
         const gate = document.getElementById('biometricLockGate');
         if (gate) gate.style.display = 'flex';
