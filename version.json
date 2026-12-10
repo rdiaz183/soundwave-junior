@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.156",
+  "version": "1.1.157",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-09 18:38:17",
-  "active_tunnel_url": "https://candidates-sociology-permalink-signals.trycloudflare.com",
+  "updated_at": "2026-12-09 18:45:51",
+  "active_tunnel_url": "https://cake-arizona-break-javascript.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
