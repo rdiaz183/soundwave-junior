@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.174",
+  "version": "1.1.175",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-10 20:29:20",
-  "active_tunnel_url": "https://pharmaceutical-texture-coat-roommates.trycloudflare.com",
+  "updated_at": "2026-12-10 21:23:41",
+  "active_tunnel_url": "https://bottle-paint-tons-scenario.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
