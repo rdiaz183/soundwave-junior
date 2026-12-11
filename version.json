@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.187",
+  "version": "1.1.188",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 04:07:46",
-  "active_tunnel_url": "https://antarctica-missions-packs-volleyball.trycloudflare.com",
+  "updated_at": "2026-12-11 04:09:14",
+  "active_tunnel_url": "https://plains-atmosphere-capable-martha.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
