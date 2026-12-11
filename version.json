@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.206",
+  "version": "1.1.207",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 11:32:16",
-  "active_tunnel_url": "https://temp-colleagues-frontier-spring.trycloudflare.com",
+  "updated_at": "2026-12-11 11:58:13",
+  "active_tunnel_url": "https://labels-warren-arrived-globe.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
