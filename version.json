@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.196",
+  "version": "1.1.197",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 05:25:22",
-  "active_tunnel_url": "https://mods-keep-laws-hands.trycloudflare.com",
+  "updated_at": "2026-12-11 05:34:30",
+  "active_tunnel_url": "https://climate-association-spoke-children.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
