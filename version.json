@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.201",
+  "version": "1.1.202",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 07:40:35",
-  "active_tunnel_url": "https://marble-accompanied-boulevard-bubble.trycloudflare.com",
+  "updated_at": "2026-12-11 07:42:08",
+  "active_tunnel_url": "https://souls-templates-hon-silence.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
