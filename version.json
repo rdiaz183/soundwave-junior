@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.211",
+  "version": "1.1.212",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 16:21:25",
-  "active_tunnel_url": "https://collections-among-extremely-php.trycloudflare.com",
+  "updated_at": "2026-12-11 17:11:37",
+  "active_tunnel_url": "https://pieces-rhythm-convention-missions.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
