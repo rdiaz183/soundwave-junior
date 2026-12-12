@@ -1,9 +1,9 @@
 {
   "app": "Soundwave Junior",
-  "version": "1.1.218",
+  "version": "1.1.219",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 19:42:50",
-  "active_tunnel_url": "https://envelope-ctrl-evans-childhood.trycloudflare.com",
+  "updated_at": "2026-12-11 19:51:57",
+  "active_tunnel_url": "https://singing-intent-flu-longitude.trycloudflare.com",
   "lan_url": "http://192.168.0.252:4700"
 }
