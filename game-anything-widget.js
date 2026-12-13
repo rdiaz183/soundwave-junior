@@ -1,3 +1,10 @@
+function _swGetLearnerId() {
+  try {
+    let id = localStorage.getItem('sw_junior_learner_id');
+    if (!id) { id = 'kid_' + Math.random().toString(36).slice(2, 8); localStorage.setItem('sw_junior_learner_id', id); }
+    return id;
+  } catch (e) { return 'junior'; }
+}
 (function(){
   if (document.getElementById('sw-junior-ga-btn')) return;
   const btn = document.createElement('button');
