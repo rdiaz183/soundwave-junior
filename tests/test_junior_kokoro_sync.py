@@ -11,7 +11,7 @@ def main() -> int:
     r = requests.post(
         f"{BASE}/api/chat",
         headers={"X-Soundwave-User": "child"},
-        json={"message": "run raid wipe"},
+        json={"text": "run raid wipe"},
         timeout=15,
     )
     assert r.status_code in (200, 403), f"Unexpected Junior RBAC status: {r.status_code}"
@@ -20,3 +20,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
