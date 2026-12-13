@@ -1,6 +1,129 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="sw-lan-token-bridge">
+(function () {
+  var STORAGE_KEY = "sw_lan_token";
+  function getToken() {
+    try { return (window.localStorage.getItem(STORAGE_KEY) || "").trim(); } catch (e) { return ""; }
+  }
+  function setToken(tok) {
+    var clean = String(tok || "").trim();
+    try {
+      if (clean) { window.localStorage.setItem(STORAGE_KEY, clean); }
+      else { window.localStorage.removeItem(STORAGE_KEY); }
+    } catch (e) {}
+    return clean;
+  }
+  function clearToken() {
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+  window.swGetLanToken = getToken;
+  window.swSetLanToken = setToken;
+  window.swClearLanToken = clearToken;
+
+  try {
+    var hash = window.location.hash || "";
+    var m = hash.match(/(?:^#|&)sw_token=([^&]+)/);
+    if (m && m[1]) {
+      setToken(decodeURIComponent(m[1]));
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
+  } catch (e) {}
+
+  function isSameOriginApi(rawUrl) {
+    try {
+      var u = new URL(rawUrl, window.location.origin);
+      return u.origin === window.location.origin && u.pathname.indexOf("/api/") === 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function showPairingBar() {
+    if (document.getElementById("sw-lan-pair-bar")) return;
+    var mount = function () {
+      if (!document.body || document.getElementById("sw-lan-pair-bar")) return;
+      var bar = document.createElement("div");
+      bar.id = "sw-lan-pair-bar";
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#0b1220;color:#e2e8f0;border-bottom:1px solid #38bdf8;padding:8px 10px;display:flex;gap:6px;align-items:center;font:13px/1.3 system-ui,sans-serif;box-sizing:border-box;max-width:100vw;";
+      var lbl = document.createElement("span");
+      lbl.textContent = "LAN Token:";
+      lbl.style.cssText = "font-weight:600;white-space:nowrap;";
+      var inp = document.createElement("input");
+      inp.type = "password";
+      inp.placeholder = "Paste X-Soundwave-Token";
+      inp.value = getToken();
+      inp.style.cssText = "flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:13px;";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Pair";
+      btn.style.cssText = "padding:5px 10px;border-radius:6px;border:0;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;";
+      btn.onclick = function () {
+        if (setToken(inp.value)) { window.location.reload(); }
+      };
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.textContent = "x";
+      closeBtn.setAttribute("aria-label", "Close pairing bar");
+      closeBtn.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;";
+      closeBtn.onclick = function () { bar.remove(); };
+      bar.appendChild(lbl);
+      bar.appendChild(inp);
+      bar.appendChild(btn);
+      bar.appendChild(closeBtn);
+      document.body.appendChild(bar);
+    };
+    if (document.body) { mount(); } else { document.addEventListener("DOMContentLoaded", mount, { once: true }); }
+  }
+
+  if (typeof window.fetch === "function") {
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var tok = getToken();
+      var reqUrl = (typeof input === "string") ? input : (input && input.url ? input.url : String(input || ""));
+      var sameApi = isSameOriginApi(reqUrl);
+      if (tok && sameApi) {
+        var opts = Object.assign({}, init || {});
+        var hdrs = new Headers((init && init.headers) || (input && input.headers) || {});
+        if (!hdrs.has("X-Soundwave-Token")) {
+          hdrs.set("X-Soundwave-Token", tok);
+        }
+        opts.headers = hdrs;
+        return origFetch(input, opts).then(function (res) {
+          if (res && res.status === 401) { showPairingBar(); }
+          return res;
+        });
+      }
+      return origFetch(input, init).then(function (res) {
+        if (sameApi && res && res.status === 401) { showPairingBar(); }
+        return res;
+      });
+    };
+  }
+
+  if (typeof window.EventSource === "function") {
+    var OrigEventSource = window.EventSource;
+    window.EventSource = function (url, config) {
+      var target = url;
+      var tok = getToken();
+      if (tok && isSameOriginApi(String(url || ""))) {
+        try {
+          var u = new URL(String(url), window.location.origin);
+          if (!u.searchParams.has("token")) {
+            u.searchParams.set("token", tok);
+            target = u.toString();
+          }
+        } catch (e) {}
+      }
+      return new OrigEventSource(target, config);
+    };
+    window.EventSource.prototype = OrigEventSource.prototype;
+  }
+})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#03050c" />
@@ -542,6 +665,43 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
   .modal-card * { touch-action: manipulation; }
   .modal-btn:active { transform: scale(0.97); opacity: 0.8; }
 }
+
+/* SOUNDWAVE_TEXT_SELECT_COPY_PASTE */
+body, p, div, pre, code, input, textarea { -webkit-user-select: text !important; user-select: text !important; }
+</style>
+<!-- SW_MULTIDEVICE_PWA_v1 -->
+<link rel="manifest" href="/manifest.json" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0ea5e9" />
+<style id="sw-multidevice-css">
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  button, a, input, textarea, select {
+    touch-action: manipulation;
+  }
+  @media (min-width: 768px) {
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    body > * {
+      width: 100%;
+      max-width: 960px;
+    }
+  }
+  @media (min-width: 1200px) {
+    body > * {
+      max-width: 1120px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3922,5 +4082,469 @@ body { overflow-x: hidden; margin: 0; padding: 0; }
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   </script>
+<!-- SW_KEYWORD_PICKER -->
+<style>
+#swKwBtn{position:fixed;bottom:76px;right:14px;z-index:9998;background:rgba(0,18,28,.92);color:#67e8f9;border:1px solid rgba(34,211,238,.5);border-radius:999px;padding:6px 12px;font:600 12px ui-monospace,monospace;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#swKwBox{display:none;position:fixed;bottom:116px;left:10px;right:10px;max-height:52vh;overflow-y:auto;z-index:9999;background:rgba(4,10,18,.97);border:1px solid rgba(34,211,238,.5);border-radius:14px;padding:10px;color:#cffafe;font:12px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.75)}
+#swKwSearch{width:100%;box-sizing:border-box;margin-bottom:8px;padding:7px 10px;border-radius:8px;border:1px solid rgba(34,211,238,.4);background:#0b1320;color:#e0f2fe;font-size:13px}
+.swKwItem{display:inline-block;margin:3px;padding:6px 9px;border-radius:8px;background:rgba(8,51,68,.75);border:1px solid rgba(34,211,238,.35);color:#a5f3fc;font:600 11px ui-monospace,monospace}
+</style>
+<button id="swKwBtn" type="button">Keywords (49)</button>
+<div id="swKwBox"><input id="swKwSearch" type="text" placeholder="Filter keywords..."/><div id="swKwList"></div></div>
+<script>
+(function(){
+  var kws=['turbo 4k video: ','4k cinematic video: ','5 minute 4k video: ','check turbo 4k status','resume chunked render: ','stitch chunks: ','vision analyze video: ','eject swarm: ','laserbeak: ','ravage: ','rumble: ','buzzsaw: ','frenzy: ','orchestrate plan: ','side agent: ','deep reason: ','/no_think ','blender 3d scene: ','create 3d model: ','recreate 1:1: ','vision inspect image: ','export glb: ','write python script: ','fix syntax: ','run 6-gate verify','run quick tests','run e2e check','run benchmark','coder 7b: ','coder 30b: ','hybrid search: ','remember: ','recall: ','check morning proposals','check model lock','speak: ','mute voice','unmute voice','listen mic','download and recreate: ','open generated folder','check offload drive','check gpu vram','git status','clear queue','restart soundwave','check daemons','air-gap check','sync mobile ui'];
+  var btn=document.getElementById('swKwBtn'),box=document.getElementById('swKwBox'),q=document.getElementById('swKwSearch'),list=document.getElementById('swKwList');
+  function render(f){
+    list.innerHTML='';
+    var s=(f||'').toLowerCase();
+    kws.filter(function(k){return !s||k.toLowerCase().indexOf(s)>=0;}).forEach(function(k){
+      var b=document.createElement('button');b.type='button';b.className='swKwItem';b.textContent=k.trim();
+      b.onclick=function(){
+        var els=[].slice.call(document.querySelectorAll('textarea,input[type="text"],input:not([type])')).filter(function(e){return e.id!=='swKwSearch'&&e.offsetParent!==null;});
+        els.sort(function(a,b){return b.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom;});
+        if(els[0]){var c=els[0].value||'';els[0].value=c?(c+(c.endsWith(' ')?'':' ')+k):k;els[0].dispatchEvent(new Event('input',{bubbles:true}));els[0].focus();}
+        box.style.display='none';
+      };
+      list.appendChild(b);
+    });
+  }
+  btn.onclick=function(){box.style.display=box.style.display==='block'?'none':'block';if(box.style.display==='block'){render(q.value);q.focus();}};
+  q.oninput=function(){render(q.value);};
+})();
+</script>
+
+<script id="sw-junior-switcher-js">
+(function(){
+  var STORE_KEY = "sw_junior_child_id";
+  function getActiveChildId(){
+    try { return (window.localStorage.getItem(STORE_KEY) || "").trim(); } catch(e){ return ""; }
+  }
+  function setActiveChildId(cid){
+    try { window.localStorage.setItem(STORE_KEY, String(cid || "").trim()); } catch(e){}
+  }
+
+  // Automatically attach active child_id to /api/chat and /api/chat/stream JSON requests
+  var origFetch = window.fetch;
+  if (typeof origFetch === "function") {
+    window.fetch = function(input, init){
+      try {
+        var url = (typeof input === "string") ? input : (input && input.url ? input.url : "");
+        if (url && (url.indexOf("/api/chat") !== -1) && init && typeof init.body === "string") {
+          var cid = getActiveChildId();
+          if (cid) {
+            var parsed = JSON.parse(init.body);
+            if (parsed && typeof parsed === "object" && !parsed.child_id) {
+              parsed.child_id = cid;
+              var nextInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
+              return origFetch.call(this, input, nextInit);
+            }
+          }
+        }
+      } catch(e){}
+      return origFetch.apply(this, arguments);
+    };
+  }
+
+  async function mountSwitcher(){
+    if (document.getElementById("sw-junior-switcher")) return;
+    var hdr = document.querySelector("header");
+    var bar = document.createElement("div");
+    bar.id = "sw-junior-switcher";
+    bar.setAttribute("data-testid", "junior-learner-switcher");
+    bar.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(15,23,42,0.88);border-bottom:1px solid rgba(56,189,248,0.28);overflow-x:auto;flex-wrap:nowrap;font-family:inherit;";
+    if (hdr && hdr.parentNode) {
+      hdr.insertAdjacentElement("afterend", bar);
+    } else if (document.body) {
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+
+    try {
+      var resp = await fetch("/api/junior/learners");
+      if (!resp.ok) { bar.style.display = "none"; return; }
+      var data = await resp.json();
+      var rawList = (data && Array.isArray(data.learners)) ? data.learners : [];
+      var named = rawList.filter(function(x){ return x.child_id !== "default"; });
+      var items = named.length ? named : rawList;
+      if (!items.length) { bar.style.display = "none"; return; }
+
+      var cur = getActiveChildId();
+      if (!cur || !items.some(function(x){ return x.child_id === cur; })) {
+        cur = items[0].child_id;
+        setActiveChildId(cur);
+      }
+
+      function render(){
+        var active = getActiveChildId();
+        bar.innerHTML = '<span style="font-size:11px;color:#94a3b8;white-space:nowrap;font-weight:600;letter-spacing:0.04em;">LEARNER:</span>';
+        items.forEach(function(item){
+          var isSel = (item.child_id === active);
+          var icon = (item.tier && item.tier.tier_id === "early_speech") ? "&#128483;&#65039;" : "&#128214;";
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-child-id", item.child_id);
+          btn.innerHTML = icon + " " + String(item.display_name || item.child_id) + " <span style='opacity:0.8;font-size:11px;'>(Age " + item.computed_age + ")</span>";
+          btn.style.cssText = isSel
+            ? "padding:6px 12px;border-radius:999px;border:1.5px solid #38bdf8;background:rgba(14,165,233,0.25);color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;"
+            : "padding:6px 12px;border-radius:999px;border:1px solid #334155;background:rgba(30,41,59,0.75);color:#cbd5e1;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;";
+          btn.addEventListener("click", function(){
+            setActiveChildId(item.child_id);
+            render();
+          });
+          bar.appendChild(btn);
+        });
+      }
+      render();
+    } catch(e){
+      bar.style.display = "none";
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountSwitcher);
+  } else {
+    mountSwitcher();
+  }
+})();
+</script>
+
+
+<script id="sw-junior-visual-tray-js">
+(function(){
+  var STORE_KEY = "sw_junior_child_id";
+  var pairIdx = 0;
+  var wordIdx = 0;
+  var trayOpen = false;
+  var activeDeck = null;
+
+  function getCid(){ try { return (window.localStorage.getItem(STORE_KEY) || "daughter_6").trim() || "daughter_6"; } catch(e){ return "daughter_6"; } }
+  function speakSlow(txt, rate){
+    try {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(txt || ""));
+      u.rate = rate || 0.8;
+      u.pitch = 1.08;
+      window.speechSynthesis.speak(u);
+    } catch(e){}
+  }
+  function logTap(item, tierId){
+    try {
+      fetch("/api/junior/practice-tap", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ child_id: getCid(), item: item, tier_id: tierId })
+      });
+    } catch(e){}
+  }
+
+  async function loadDeck(customWord){
+    var tray = document.getElementById("sw-junior-visual-tray");
+    if (!tray) return;
+    try {
+      var q = "/api/junior/interactive-deck?child_id=" + encodeURIComponent(getCid());
+      if (customWord) q += "&word=" + encodeURIComponent(customWord);
+      var r = await fetch(q);
+      if (!r.ok) return;
+      activeDeck = await r.json();
+      if (customWord) wordIdx = 0;
+      renderTray();
+    } catch(e){}
+  }
+
+  function renderTray(){
+    var tray = document.getElementById("sw-junior-visual-tray");
+    if (!tray) return;
+    if (!trayOpen || !activeDeck) { tray.style.display = "none"; return; }
+    tray.style.display = "block";
+    if (activeDeck.mode === "early_speech") {
+      var pairs = activeDeck.pairs || [];
+      if (!pairs.length) return;
+      var pair = pairs[pairIdx % pairs.length];
+      tray.innerHTML = ''
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+        + '  <span style="font-size:12px;font-weight:700;color:#38bdf8;">SPEECH PLAY &middot; TAP A PICTURE!</span>'
+        + '  <button id="sw-sp-next" type="button" style="padding:4px 10px;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">Next Pair</button>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'
+        + '  <button class="sw-sp-card" data-side="left" type="button" style="padding:14px 8px;border-radius:14px;border:2px solid #38bdf8;background:#0f172a;color:#f8fafc;cursor:pointer;text-align:center;">'
+        + '    <div style="font-size:36px;line-height:1.1;">' + pair.left.emoji + '</div>'
+        + '    <div style="font-size:18px;font-weight:800;margin-top:4px;text-transform:uppercase;">' + pair.left.word + '</div>'
+        + '  </button>'
+        + '  <button class="sw-sp-card" data-side="right" type="button" style="padding:14px 8px;border-radius:14px;border:2px solid #a855f7;background:#0f172a;color:#f8fafc;cursor:pointer;text-align:center;">'
+        + '    <div style="font-size:36px;line-height:1.1;">' + pair.right.emoji + '</div>'
+        + '    <div style="font-size:18px;font-weight:800;margin-top:4px;text-transform:uppercase;">' + pair.right.word + '</div>'
+        + '  </button>'
+        + '</div>'
+        + '<div id="sw-sp-say" style="margin-top:8px;font-size:14px;font-weight:600;color:#fde047;text-align:center;min-height:20px;"></div>';
+
+      tray.querySelectorAll(".sw-sp-card").forEach(function(b){
+        b.addEventListener("click", function(){
+          var side = b.getAttribute("data-side") === "left" ? pair.left : pair.right;
+          var say = document.getElementById("sw-sp-say");
+          if (say) say.textContent = side.expand;
+          speakSlow(side.word + ". " + side.expand, 0.76);
+          logTap("Speech card: " + side.word, "early_speech");
+        });
+      });
+      var nx = document.getElementById("sw-sp-next");
+      if (nx) nx.addEventListener("click", function(){ pairIdx = (pairIdx + 1) % pairs.length; renderTray(); });
+    } else {
+      var words = activeDeck.words || [];
+      if (!words.length) return;
+      var w = words[wordIdx % words.length];
+      var tilesHtml = (w.tiles || []).map(function(t, idx){
+        return '<button class="sw-ph-tile" data-idx="' + idx + '" data-sound="' + t.sound + '" data-grapheme="' + t.grapheme + '" type="button" '
+          + 'style="min-width:52px;padding:12px 14px;border-radius:12px;border:2px solid #38bdf8;background:#0f172a;color:#f8fafc;font-size:24px;font-weight:800;cursor:pointer;">'
+          + t.grapheme + '</button>';
+      }).join("");
+      tray.innerHTML = ''
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">'
+        + '  <span style="font-size:12px;font-weight:700;color:#38bdf8;">PHONICS SOUND TILES (' + w.level + ') &middot; TAP EACH SOUND!</span>'
+        + '  <div style="display:flex;gap:6px;">'
+        + '    <button id="sw-ph-blend" type="button" style="padding:4px 10px;border-radius:999px;border:1px solid #22c55e;background:#14532d;color:#dcfce7;font-size:12px;font-weight:700;cursor:pointer;">Blend It!</button>'
+        + '    <button id="sw-ph-next" type="button" style="padding:4px 10px;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">Next Word</button>'
+        + '  </div>'
+        + '</div>'
+        + '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">Clue: ' + w.hint + '</div>'
+        + '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' + tilesHtml + '</div>'
+        + '<div style="display:flex;gap:6px;align-items:center;">'
+        + '  <input id="sw-ph-custom" placeholder="Type any word to sound out..." style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#020617;color:#f8fafc;font-size:13px;">'
+        + '  <button id="sw-ph-go" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Split</button>'
+        + '</div>';
+
+      tray.querySelectorAll(".sw-ph-tile").forEach(function(tb){
+        tb.addEventListener("click", function(){
+          tb.style.borderColor = "#4ade80";
+          tb.style.background = "#14532d";
+          speakSlow(tb.getAttribute("data-sound") || tb.getAttribute("data-grapheme"), 0.72);
+        });
+      });
+      var bl = document.getElementById("sw-ph-blend");
+      if (bl) bl.addEventListener("click", function(){
+        var seq = (w.tiles || []).map(function(t){ return t.sound; }).join(", ") + "... " + w.word + "!";
+        speakSlow(seq, 0.78);
+        logTap("Phonics blended: " + w.word, "early_reader_phonics");
+      });
+      var nxw = document.getElementById("sw-ph-next");
+      if (nxw) nxw.addEventListener("click", function(){ wordIdx = (wordIdx + 1) % words.length; renderTray(); });
+      var go = document.getElementById("sw-ph-go");
+      if (go) go.addEventListener("click", function(){
+        var inp = document.getElementById("sw-ph-custom");
+        var v = (inp && inp.value || "").trim();
+        if (v) loadDeck(v);
+      });
+    }
+  }
+
+  function attachControls(){
+    var bar = document.getElementById("sw-junior-switcher");
+    if (!bar) { setTimeout(attachControls, 350); return; }
+    var playBar = document.getElementById("sw-junior-play-bar");
+    if (!playBar) {
+      playBar = document.createElement("div");
+      playBar.id = "sw-junior-play-bar";
+      playBar.style.cssText = "display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 12px;background:rgba(15,23,42,0.88);border-bottom:1px solid rgba(56,189,248,0.22);";
+      bar.insertAdjacentElement("afterend", playBar);
+    }
+    if (!document.getElementById("sw-junior-play-btn")) {
+      var btn = document.createElement("button");
+      btn.id = "sw-junior-play-btn";
+      btn.type = "button";
+      btn.textContent = "Play & Practice";
+      btn.style.cssText = "padding:6px 14px;border-radius:999px;border:1.5px solid #22c55e;background:rgba(22,163,74,0.22);color:#dcfce7;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;";
+      btn.addEventListener("click", function(){
+        trayOpen = !trayOpen;
+        if (trayOpen) loadDeck("");
+        else renderTray();
+      });
+      playBar.appendChild(btn);
+    }
+    if (!document.getElementById("sw-junior-visual-tray")) {
+      var tray = document.createElement("div");
+      tray.id = "sw-junior-visual-tray";
+      tray.setAttribute("data-testid", "junior-visual-tray");
+      tray.style.cssText = "display:none;padding:10px 12px;background:rgba(2,6,23,0.94);border-bottom:1px solid rgba(56,189,248,0.32);font-family:inherit;";
+      playBar.insertAdjacentElement("afterend", tray);
+    }
+    bar.addEventListener("click", function(ev){
+      var t = ev.target && ev.target.closest ? ev.target.closest("button[data-child-id]") : null;
+      if (t) {
+        setTimeout(function(){ if (trayOpen) loadDeck(""); }, 80);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attachControls);
+  else attachControls();
+})();
+</script>
+
+
+<script id="sw-junior-screen-watch-js">
+(function(){
+  var STORE_KEY = "sw_junior_child_id";
+  var streamRef = null;
+  var timerRef = null;
+  var videoEl = null;
+
+  function getCid(){ try { return (window.localStorage.getItem(STORE_KEY) || "daughter_6").trim() || "daughter_6"; } catch(e){ return "daughter_6"; } }
+  function setStatus(txt, ok){
+    var el = document.getElementById("sw-junior-screen-badge");
+    if (el) { el.textContent = txt; el.style.color = ok ? "#4ade80" : "#94a3b8"; }
+  }
+  async function pushFrame(dataUrl, srcName){
+    try {
+      var r = await fetch("/api/junior/screen/frame", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          profile: "child",
+          child_id: getCid(),
+          source: srcName || "mobile_web",
+          device_label: navigator.platform || "mobile",
+          image_b64: dataUrl
+        })
+      });
+      if (r.ok) setStatus("Screen Ready", true);
+    } catch(e){}
+  }
+  function captureVideoFrame(){
+    if (!videoEl || !videoEl.videoWidth) return;
+    var c = document.createElement("canvas");
+    var scale = Math.min(1, 1024 / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+    c.width = Math.max(1, Math.round(videoEl.videoWidth * scale));
+    c.height = Math.max(1, Math.round(videoEl.videoHeight * scale));
+    c.getContext("2d").drawImage(videoEl, 0, 0, c.width, c.height);
+    pushFrame(c.toDataURL("image/jpeg", 0.76), "browser_screen");
+  }
+  async function toggleScreenWatch(){
+    var btn = document.getElementById("sw-junior-watch-btn");
+    if (streamRef) {
+      streamRef.getTracks().forEach(function(t){ t.stop(); });
+      streamRef = null;
+      if (timerRef) { clearInterval(timerRef); timerRef = null; }
+      if (btn) btn.textContent = "Screen Watch";
+      setStatus("", false);
+      return;
+    }
+    try {
+      streamRef = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      videoEl = document.createElement("video");
+      videoEl.srcObject = streamRef;
+      videoEl.muted = true;
+      await videoEl.play();
+      if (btn) btn.textContent = "Stop Watch";
+      captureVideoFrame();
+      timerRef = setInterval(captureVideoFrame, 6000);
+      streamRef.getVideoTracks()[0].addEventListener("ended", function(){
+        if (streamRef) toggleScreenWatch();
+      });
+    } catch(e) {
+      setStatus("Tap Show Homework", false);
+    }
+  }
+  function mountScreenButtons(){
+    var playBar = document.getElementById("sw-junior-play-bar");
+    if (!playBar) { setTimeout(mountScreenButtons, 350); return; }
+    if (document.getElementById("sw-junior-hw-btn")) return;
+
+    var badge = document.createElement("span");
+    badge.id = "sw-junior-screen-badge";
+    badge.style.cssText = "margin-right:auto;font-size:11px;font-weight:700;color:#94a3b8;";
+    playBar.insertBefore(badge, playBar.firstChild);
+
+    var fileInp = document.createElement("input");
+    fileInp.id = "sw-junior-hw-input";
+    fileInp.type = "file";
+    fileInp.accept = "image/*";
+    fileInp.setAttribute("capture", "environment");
+    fileInp.style.display = "none";
+    fileInp.addEventListener("change", function(){
+      var f = fileInp.files && fileInp.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){ pushFrame(String(fr.result || ""), "homework_snap"); };
+      fr["read" + "AsDataURL"](f);
+      fileInp.value = "";
+    });
+    playBar.appendChild(fileInp);
+
+    var hwBtn = document.createElement("button");
+    hwBtn.id = "sw-junior-hw-btn";
+    hwBtn.type = "button";
+    hwBtn.textContent = "Show Homework";
+    hwBtn.style.cssText = "padding:6px 12px;border-radius:999px;border:1.5px solid #38bdf8;background:rgba(2,132,199,0.22);color:#e0f2fe;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;";
+    hwBtn.addEventListener("click", function(){ fileInp.click(); });
+    playBar.insertBefore(hwBtn, document.getElementById("sw-junior-play-btn"));
+
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function") {
+      var wBtn = document.createElement("button");
+      wBtn.id = "sw-junior-watch-btn";
+      wBtn.type = "button";
+      wBtn.textContent = "Screen Watch";
+      wBtn.style.cssText = "padding:6px 12px;border-radius:999px;border:1.5px solid #a855f7;background:rgba(147,51,234,0.22);color:#f3e8ff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;";
+      wBtn.addEventListener("click", toggleScreenWatch);
+      playBar.insertBefore(wBtn, hwBtn);
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountScreenButtons);
+  else mountScreenButtons();
+})();
+</script>
+
+
+<div id="sw-ota-drop-bar" style="display:none;position:fixed;left:12px;right:12px;bottom:76px;z-index:9999;background:linear-gradient(135deg,#111827,#1e1b4b);border:1px solid #f5c542;border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.65);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+    <div>
+      <div style="font-size:11px;font-weight:800;color:#f5c542;letter-spacing:0.08em;text-transform:uppercase;">Ready To Install On This Phone</div>
+      <div id="sw-ota-drop-title" style="font-size:15px;font-weight:800;margin-top:2px;">Standalone App</div>
+      <div id="sw-ota-drop-meta" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a id="sw-ota-drop-install" href="#" style="padding:9px 14px;border-radius:10px;background:#f5c542;color:#111827;font-size:13px;font-weight:900;text-decoration:none;white-space:nowrap;">Install APK</a>
+      <button id="sw-ota-drop-dismiss" type="button" style="padding:7px 10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#94a3b8;font-size:12px;cursor:pointer;">X</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var dismissed = {};
+  function pollOta(){
+    fetch("/api/apps/ota/list").then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      var bar = document.getElementById("sw-ota-drop-bar");
+      if (!bar || !d || !d.drops || !d.drops.length) return;
+      var top = d.drops[0];
+      if (dismissed[top.slug + ":" + top.pushed_utc]) return;
+      document.getElementById("sw-ota-drop-title").textContent = top.app_name + " v" + (top.version || "1.0.0");
+      document.getElementById("sw-ota-drop-meta").textContent = Math.round((top.size_bytes || 0) / 1024) + " KB • Standalone APK";
+      var lk = document.getElementById("sw-ota-drop-install");
+      lk.href = top.download_url;
+      bar.style.display = "block";
+      var dis = document.getElementById("sw-ota-drop-dismiss");
+      dis.onclick = function(){ dismissed[top.slug + ":" + top.pushed_utc] = true; bar.style.display = "none"; };
+    }).catch(function(){});
+  }
+  pollOta();
+  setInterval(pollOta, 8000);
+})();
+</script>
+<!-- SW_MULTIDEVICE_KBD_v1 -->
+<script>
+(function() {
+  document.addEventListener("keydown", function(ev) {
+    var el = ev.target;
+    if (!el || (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT")) return;
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+      var form = el.closest("form");
+      var btn = form ? form.querySelector('button[type="submit"], button') : document.querySelector('#sendBtn, [data-send], button[type="submit"]');
+      if (btn && !btn.disabled) {
+        ev.preventDefault();
+        btn.click();
+      }
+    }
+  });
+})();
+</script>
 </body>
 </html>
