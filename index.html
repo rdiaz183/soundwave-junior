@@ -4183,7 +4183,7 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
           var btn = document.createElement("button");
           btn.type = "button";
           btn.setAttribute("data-child-id", item.child_id);
-          btn.innerHTML = icon + " " + String(item.display_name || item.child_id) + " <span style='opacity:0.8;font-size:11px;'>(Age " + item.computed_age + ")</span>";
+          var _nm = String(item.display_name || item.child_id); var _ageTag = (_nm.indexOf("(Age") !== -1 || !item.age) ? "" : " <span style='opacity:0.8;font-size:11px;'>(Age " + String(item.age) + ")</span>"; btn.innerHTML = icon + " " + _nm + _ageTag;
           btn.style.cssText = isSel
             ? "padding:6px 12px;border-radius:999px;border:1.5px solid #38bdf8;background:rgba(14,165,233,0.25);color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;"
             : "padding:6px 12px;border-radius:999px;border:1px solid #334155;background:rgba(30,41,59,0.75);color:#cbd5e1;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;";
