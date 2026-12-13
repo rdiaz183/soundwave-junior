@@ -703,6 +703,22 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
     }
   }
 </style>
+<script>
+(function(){
+  try {
+    let lid = localStorage.getItem('sw_junior_learner_id');
+    if (!lid) { lid = 'junior_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('sw_junior_learner_id', lid); }
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const opts = Object.assign({}, init || {});
+      const hdrs = new Headers(opts.headers || {});
+      if (!hdrs.has('X-Soundwave-User')) hdrs.set('X-Soundwave-User', lid);
+      opts.headers = hdrs;
+      return origFetch(input, opts);
+    };
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
   <canvas id="starCanvas"></canvas>

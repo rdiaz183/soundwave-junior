@@ -24,7 +24,7 @@ function _swGetLearnerId() {
     try {
       const base = (window.SOUNDWAVE_API_BASE || localStorage.getItem('soundwave_server_url') || '').replace(/\/$/, '');
       const resp = await fetch((base || '') + '/api/junior/game-anything/create', {
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json', 'X-Soundwave-User': (localStorage.getItem('sw_junior_learner_id') || 'junior_default')},
         body: JSON.stringify({ topic: topic.trim(), subject:'School', grade_level:'Kid Mode' })
       });
       const js = await resp.json();
