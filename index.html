@@ -710,6 +710,8 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
     if (!lid) { lid = 'junior_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('sw_junior_learner_id', lid); }
     const origFetch = window.fetch.bind(window);
     window.fetch = function(input, init) {
+      const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+      if (!urlStr.includes('/api/')) return origFetch(input, init);
       const opts = Object.assign({}, init || {});
       const hdrs = new Headers(opts.headers || {});
       if (!hdrs.has('X-Soundwave-User')) hdrs.set('X-Soundwave-User', lid);
