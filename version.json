@@ -1,9 +1,26 @@
 {
-  "app": "Soundwave Junior",
-  "version": "1.1.223",
+  "app": "Soundwave Mobile Dual-Edition Suite",
+  "version": "2.2.0",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
-  "updated_at": "2026-12-11 20:25:34",
-  "active_tunnel_url": "https://bare-revenues-mortality-believed.trycloudflare.com",
+  "mobile_repo": "https://github.com/rdiaz183/soundwave-junior",
+  "default_kids_safe_mode": false,
+  "editions": {
+    "adult": {
+      "package_id": "com.soundwave.adult",
+      "web_route": "/adult",
+      "entry_html": "adult-dashboard.html",
+      "profile_type": "adult",
+      "kids_safe_mode": false
+    },
+    "kids": {
+      "package_id": "com.soundwave.junior",
+      "web_route": "/kids",
+      "entry_html": "junior-dashboard.html",
+      "profile_type": "junior",
+      "kids_safe_mode": true
+    }
+  },
+  "updated_at": "2026-12-14",
   "lan_url": "http://192.168.0.252:4700"
 }

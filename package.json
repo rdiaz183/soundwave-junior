@@ -1,10 +1,12 @@
 {
   "name": "soundwave-junior",
   "version": "1.1.97",
-  "description": "Soundwave Junior — Standalone Native Client App for Android, Windows, macOS, Linux & Chromebook",
+  "description": "Soundwave Mobile & Multi-Device Dual-Edition Repo (Adult Command Edition com.soundwave.adult + Kids Edition com.soundwave.junior)",
   "main": "electron-main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron . --edition=adult",
+    "start:adult": "electron . --edition=adult",
+    "start:kids": "electron . --edition=kids"
   },
   "build": {
     "appId": "io.github.rdiaz183.soundwavejunior",

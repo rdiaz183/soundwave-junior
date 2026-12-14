@@ -65,3 +65,6 @@ All 24 rules in `core/workflow_rules.py` remain strictly enforced:
 EVERY future `memory/GEMINI_HANDOFF.md` report MUST ALWAYS include these two sections at the bottom (NEVER omit, NEVER hide or summarize away errors):
 1. `## Raw Errors, Warnings, Skipped Tests & Flags` — verbatim list of EVERY error, exception, traceback, HTTP 4xx/5xx, Playwright warning, skipped test, deprecation notice, or open flag encountered during the run (even if later fixed, list BOTH **Caught & Fixed** and **Still Open**; write `NONE (0)` ONLY if literally zero occurred).
 2. `## Ready-to-Paste Gemini Verification Prompt` — a concise self-contained block at the very end summarizing exact test exit codes, raw failure counts, git hashes, and any edge cases so Rafael can paste it straight back to Gemini for independent QA sign-off.
+
+- **Rule #27 (DUAL-EDITION MOBILE REPO CLARIFICATION):** Soundwave-Junior is the Dual-Edition Mobile & Multi-Device Repository serving BOTH **Soundwave Adult Edition** (com.soundwave.adult + /adult, profile_type='adult', kids_safe_mode=False) AND **Soundwave Kids Edition** (com.soundwave.junior + /kids, profile_type='junior', kids_safe_mode=True, email-keyed multi-user isolation). NEVER treat Soundwave-Junior as kids-only and NEVER set a global kids_safe_mode=True default.
+
