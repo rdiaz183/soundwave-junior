@@ -1,14 +1,14 @@
 ---
 trigger: always_on
-description: Soundwave Master Workflow Rules (v2026-12-13.5 | 26 Hardwired Rules) and Mandatory Gemini Handoff Protocol
+description: Soundwave Master Workflow Rules (v2026-12-14.4 | 50 Hardwired Rules) and Mandatory Gemini Handoff Protocol
 ---
 
 # SOUNDWAVE MASTER WORKFLOW RULES (PERMANENTLY LOCKED)
 
-> **RULE #26 — MANDATORY PRE-FLIGHT CHECK:** Before starting ANY task, edit, build, or test, explicitly read and verify all **26 Master Workflow Rules** first — zero exceptions.
+> **RULE #26 — MANDATORY PRE-FLIGHT CHECK:** Before starting ANY task, edit, build, or test, explicitly read and verify all **50 Master Workflow Rules** first — zero exceptions.
 > **R.E.A. Definition:** **R.E.A.** stands for **Reverse Engineer Anything Anytime**.
 
-Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-12-13.5"`, `26 HARDWIRED RULES`) and `GEMINI.md`. Never weaken or omit any rule below.
+Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-12-14.4"`, `50 HARDWIRED RULES`) and `GEMINI.md`. Never weaken or omit any rule below.
 
 ## 1. RULE #0 / RULE #24 — MANDATORY WORKFLOW CHECKOFF + ZERO PRIMITIVE-CUBE SLOP
 - Stamp the Master Workflow Rules Checkoff (`Rules #0/#24, #21, #22, #23`) at the top of every response and every handoff file.

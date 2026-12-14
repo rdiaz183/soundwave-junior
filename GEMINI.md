@@ -1,8 +1,8 @@
 # SOUNDWAVE MASTER WORKFLOW RULES & GEMINI HANDOFF PROTOCOL
 
-> **MANDATORY PRE-FLIGHT CHECK (RULE #26):** Before starting ANY task, edit, build, or test, explicitly read and verify all **26 Master Workflow Rules** first — zero exceptions.
+> **MANDATORY PRE-FLIGHT CHECK (RULE #26):** Before starting ANY task, edit, build, or test, explicitly read and verify all **50 Master Workflow Rules** first — zero exceptions.
 > **R.E.A. Definition:** **R.E.A.** stands for **Reverse Engineer Anything Anytime**.
-> **Version:** `v2026-12-13.5` | **Cross-Checked Against:** `core/workflow_rules.py` (`26 HARDWIRED RULES`)
+> **Version:** `v2026-12-14.4` | **Cross-Checked Against:** `core/workflow_rules.py` (`50 HARDWIRED RULES`)
 > **Role Split:** **Gemini** acts as Lead Architect & QA Auditor. **Local Execution Agent** executes hands-on in this repo, verifies every change live on disk and via HTTP endpoints, and writes a full detailed UTF-8 Markdown handoff report to `memory/GEMINI_HANDOFF.md` after **EVERY** mission.
 
 ---
