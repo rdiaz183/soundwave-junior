@@ -154,6 +154,10 @@
     const clean = String(text || "").trim();
     if (!clean) return;
     appendMsg("msg-kid", clean);
+    if (window.location.search.includes("offline=1")) {
+      appendMsg("msg-bot", "Soundwave Junior (Offline Buddy): Great question! Let us explore \"" + clean.slice(0, 60) + "\" together!");
+      return;
+    }
     try {
       const r = await fetch(API_ORIGIN + "/api/chat", {
         method: "POST",
