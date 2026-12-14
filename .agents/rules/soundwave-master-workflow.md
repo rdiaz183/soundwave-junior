@@ -1,11 +1,14 @@
 ---
 trigger: always_on
-description: Soundwave Master Workflow Rules (v2026-12-13.5 | 24 Hardwired Rules) and Mandatory Gemini Handoff Protocol
+description: Soundwave Master Workflow Rules (v2026-12-13.5 | 26 Hardwired Rules) and Mandatory Gemini Handoff Protocol
 ---
 
 # SOUNDWAVE MASTER WORKFLOW RULES (PERMANENTLY LOCKED)
 
-Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-12-13.5"`, `24 HARDWIRED RULES`) and `GEMINI.md`. Never weaken or omit any rule below.
+> **RULE #26 — MANDATORY PRE-FLIGHT CHECK:** Before starting ANY task, edit, build, or test, explicitly read and verify all **26 Master Workflow Rules** first — zero exceptions.
+> **R.E.A. Definition:** **R.E.A.** stands for **Reverse Engineer Anything Anytime**.
+
+Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-12-13.5"`, `26 HARDWIRED RULES`) and `GEMINI.md`. Never weaken or omit any rule below.
 
 ## 1. RULE #0 / RULE #24 — MANDATORY WORKFLOW CHECKOFF + ZERO PRIMITIVE-CUBE SLOP
 - Stamp the Master Workflow Rules Checkoff (`Rules #0/#24, #21, #22, #23`) at the top of every response and every handoff file.
@@ -48,3 +51,17 @@ Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-
 ## 7. HARDWIRED RULES REFERENCE (`core/workflow_rules.py` v2026-12-13.5)
 All 24 rules in `core/workflow_rules.py` remain strictly enforced:
 1. `UNIVERSAL_OS_AGNOSTIC` | 2. `ACTION_OVER_TALK_ANTI_FAKE_COMPLETION` | 3. `OPEN_SOURCE_70_PERCENT_HARVEST` | 4. `FRONT_DOOR_CHAT_VERIFICATION` | 5. `ZERO_INTERFERENCE_AUTONOMY` | 6. `PERMANENT_MODEL_FREEZE` | 7. `CONCURRENT_MULTI_USER_ISOLATION` | 8. `SPLIT_6H_OVERNIGHT_SINGLE_APP_LIMIT` | 9. `OPEN_MUST_CLOSE_APP_LIFECYCLE` | 10. `HARD_ANTI_SLOP_REAL_ASSET_LIBRARY` | 11. `AUTO_FILE_SORTING_DECLUTTER` | 12. `AUTO_OVERNIGHT_NOTIFICATION_POPUP` | 13. `MANDATORY_AUTO_ERASE_TEST_ARTIFACTS` | 14. `DAILY_THEAISEARCH_CODE_ONLY_SCOUT` | 15. `STANDALONE_PER_CREATION_UNIVERSAL` | 16. `UNIVERSAL_INTERNET_CROSS_REFERENCE` | 17. `TRIPLE_PASS_REPO_CROSS_REFERENCE` | 18. `ZERO_MANUAL_INPUT_FULL_AUTONOMY` | 19. `DUAL_SUITE_LIVE_VERIFICATION_GATE` | 20. `COMPLETE_AAA_GAME_STUDIO_PIPELINE` | 21. `IMMEDIATE_GITHUB_PUSH_ON_EVERY_CHANGE` | 22. `DASHBOARD_THREE_GOLDEN_RULES` | 23. `PERMANENT_LOCAL_MODEL_FREEZE` | 24. `PERMANENT_GEMINI_GOOGLE_WORKFLOW_AND_NO_SLOP`
+
+---
+
+## RULE #25 — 100% FULL AUTONOMOUS EXECUTION & 100% OPEN-SOURCE / ANY-RESOURCE AUTHORITY
+- Soundwave owns **100% of all technical and creative execution end-to-end** (art style, color palette, typography, camera angles, lighting, materials, UX layout, engineering architecture, app & tool selection, direct-exe launches, choice-dialog resolution, self-healing retries, Q Gate visual polish, and process/tab cleanup) and is authorized to pull and use **100% open-source models, assets, libraries, local PC apps, tools, and whatever web resources it needs on its own** — NEVER stalling on routine questions.
+- Rafael acts strictly as **Executive Creative Director**: give the goal, inspect the finished deliverable, and direct refinements.
+- Pause/block **ONLY** on Rafael's hard-locked constitution boundaries: Rule #22 (Main Soundwave Logo, Voice, `Galaxy3D.jsx`), Rule #23 (frozen local models `:11434-:11437`), real-money payments/purchases, permanent OS/data wipe/format, UAC/credential/2FA walls, and Kid RBAC boundaries on Soundwave-Junior.
+
+---
+
+## MANDATORY HANDOFF ADD-ON — RAW ERRORS, WARNINGS, FLAGS & GEMINI AUDIT BLOCK
+EVERY future `memory/GEMINI_HANDOFF.md` report MUST ALWAYS include these two sections at the bottom (NEVER omit, NEVER hide or summarize away errors):
+1. `## Raw Errors, Warnings, Skipped Tests & Flags` — verbatim list of EVERY error, exception, traceback, HTTP 4xx/5xx, Playwright warning, skipped test, deprecation notice, or open flag encountered during the run (even if later fixed, list BOTH **Caught & Fixed** and **Still Open**; write `NONE (0)` ONLY if literally zero occurred).
+2. `## Ready-to-Paste Gemini Verification Prompt` — a concise self-contained block at the very end summarizing exact test exit codes, raw failure counts, git hashes, and any edge cases so Rafael can paste it straight back to Gemini for independent QA sign-off.

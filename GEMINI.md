@@ -1,6 +1,8 @@
 # SOUNDWAVE MASTER WORKFLOW RULES & GEMINI HANDOFF PROTOCOL
 
-> **Version:** `v2026-12-13.5` | **Cross-Checked Against:** `core/workflow_rules.py` (`24 HARDWIRED RULES`)
+> **MANDATORY PRE-FLIGHT CHECK (RULE #26):** Before starting ANY task, edit, build, or test, explicitly read and verify all **26 Master Workflow Rules** first — zero exceptions.
+> **R.E.A. Definition:** **R.E.A.** stands for **Reverse Engineer Anything Anytime**.
+> **Version:** `v2026-12-13.5` | **Cross-Checked Against:** `core/workflow_rules.py` (`26 HARDWIRED RULES`)
 > **Role Split:** **Gemini** acts as Lead Architect & QA Auditor. **Local Execution Agent** executes hands-on in this repo, verifies every change live on disk and via HTTP endpoints, and writes a full detailed UTF-8 Markdown handoff report to `memory/GEMINI_HANDOFF.md` after **EVERY** mission.
 
 ---
@@ -73,12 +75,14 @@ After completing **ANY** mission:
 2. Archive a timestamped copy to:
    `D:\Soundwave_Offload\Handoff_Logs\handoff_<YYYYMMDD_HHMMSS>.md` (whenever `D:\` exists).
 3. Keep `memory/GEMINI_HANDOFF.md` in `.gitignore` so it never dirties `git status` under Rule #21.
-4. `memory/GEMINI_HANDOFF.md` MUST ALWAYS include these exact 5 sections:
-   1. `## Mission & Rule Checkoff` — timestamp, mission name, checkoff of Rules `#0/#24`, `#21`, `#22`, `#23`
+4. `memory/GEMINI_HANDOFF.md` MUST ALWAYS include these exact 7 sections (NEVER omit, NEVER hide or summarize away errors):
+   1. `## Mission & Rule Checkoff` — timestamp, mission name, checkoff of Rules `#0/#24/#25`, `#21`, `#22`, `#23`
    2. `## What Was Done & How (Detailed)` — exact files created/edited, functions changed, root causes found, and why each fix was made
    3. `## Exact Verification Evidence` — verbatim live API/JSON responses, test suite/Live Gate pass counts, `git HEAD / DIRTY / DRIFT`, port health `:4700` and `:11434-:11437`, `STRAY_HEADLESS_BLENDER`
    4. `## Blockers / Open Issues` — verbatim error/traceback if anything failed, or `None`
    5. `## Recommended Next Step for Gemini` — concise handoff note
+   6. `## Raw Errors, Warnings, Skipped Tests & Flags` — verbatim list of EVERY error, exception, traceback, HTTP 4xx/5xx, Playwright warning, skipped test, deprecation notice, or open flag encountered during the run (even if later fixed, list BOTH **Caught & Fixed** and **Still Open**; write `NONE (0)` ONLY if literally zero occurred)
+   7. `## Ready-to-Paste Gemini Verification Prompt` — concise self-contained block at the very end summarizing exact test exit codes, raw failure counts, git hashes, and any edge cases so Rafael can paste it straight back to Gemini for independent QA sign-off
 
 ---
 
@@ -110,3 +114,5 @@ After completing **ANY** mission:
 | 22 | `DASHBOARD_THREE_GOLDEN_RULES` | Never touch Dashboard (1) Logo, (2) Voice, or (3) Galaxy (`Galaxy3D.jsx`) |
 | 23 | `PERMANENT_LOCAL_MODEL_FREEZE` | Never kill/unload/swap `:11434`, `:11435`, `:11436`, `:11437` |
 | 24 | `PERMANENT_GEMINI_GOOGLE_WORKFLOW_AND_NO_SLOP` | Mandatory Google/Internet cross-ref, RAG-First, `D:\Soundwave_Offload`-First, `:11436` Q Gate, Auto-Popup |
+| 25 | `FULL_AUTONOMY_100PCT_CREATIVE_DIRECTOR` | 100% Full Autonomous Execution & 100% Open-Source / Any-Resource Authority: Soundwave owns 100% of all technical and creative execution end-to-end and is authorized to pull and use 100% open-source models, assets, libraries, local PC apps, tools, and whatever web resources it needs on its own — pausing ONLY on Rafael's hard-locked constitution boundaries (Rule #22 Logo/Voice/Galaxy3D.jsx, Rule #23 frozen models `:11434-:11437`, real-money payments, permanent OS/data wipes, UAC/2FA credentials, and Kid RBAC) |
+| 26 | `MANDATORY_PREFLIGHT_RULE_CHECK_BEFORE_EVERY_TASK` | Mandatory Pre-Flight Rule Check: BEFORE performing ANY task, tool call, pipeline, build, or edit, BOTH Soundwave's Python runtime (`run_preflight_rule_check` / `@enforce_master_rules_preflight`) AND Antigravity MUST verify all 26 Master Workflow Rules first — zero exceptions |
