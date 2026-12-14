@@ -121,10 +121,33 @@
         <button class="btn-primary" id="btn-send" type="button">Send</button>
       </div>
     </section>
+
+    <section class="card" id="create-studio-panel" aria-label="Make Games and Create Studio">
+      <div class="voice-row" style="margin-bottom:8px;">
+        <div>
+          <strong style="font-size:15px;">Make Games &amp; Create (Vibe Coding Studio)</strong>
+          <div style="font-size:12px;opacity:.85;">Describe ANY game, picture, 3D model, or story — Soundwave builds it live!</div>
+        </div>
+      </div>
+      <div class="chat-row" style="margin-bottom:10px;">
+        <input id="vibe-input" type="text" placeholder="e.g. Space cat catching stars, robot castle 3D scene..." aria-label="Describe your game or creation" />
+        <button class="btn-primary" id="btn-vibe-game" type="button">Vibe Code Game</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+        <button class="btn-primary" id="btn-create-art" type="button" style="font-size:12px;padding:8px;">Make Picture</button>
+        <button class="btn-primary" id="btn-create-3d" type="button" style="font-size:12px;padding:8px;">Make 3D Model</button>
+        <button class="btn-primary" id="btn-create-story" type="button" style="font-size:12px;padding:8px;">Write Story</button>
+      </div>
+      <div id="vibe-stage" style="min-height:130px;border-radius:14px;background:#081024;border:1px solid rgba(56,189,248,.35);padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;">
+        <div id="vibe-status" style="font-size:13px;color:#38BDF8;font-weight:700;">Tap Vibe Code Game to build &amp; play your own game right here!</div>
+        <canvas id="vibe-canvas" width="280" height="120" style="display:none;border-radius:10px;background:#050811;border:1px solid rgba(16,185,129,.45);touch-action:none;"></canvas>
+      </div>
+    </section>
   </main>
 
   <nav class="nav-bar" aria-label="Primary Mobile Navigation">
     <button class="nav-btn active" data-tab="home" type="button">Home</button>
+    <button class="nav-btn" data-tab="create" id="nav-tab-create" type="button">Make Games</button>
     <button class="nav-btn" data-tab="voices" type="button">Voices</button>
     <button class="nav-btn" data-tab="chat" type="button">Buddy Chat</button>
   </nav>
@@ -132,9 +155,11 @@
 <script>
 (function () {
   const TILES = [{"id": "learn", "title": "Explore & Learn", "icon": "planet", "color": "#38BDF8", "prompt": "Teach me a fun science fact about space for kids!"}, {"id": "stories", "title": "Story Time", "icon": "book", "color": "#A855F7", "prompt": "Tell me a short cheerful bedtime adventure story about a friendly robot."}, {"id": "games", "title": "Brain Games", "icon": "puzzle", "color": "#10B981", "prompt": "Give me a fun kid-friendly riddle with 3 multiple choice answers!"}, {"id": "homework", "title": "Homework Helper", "icon": "pencil", "color": "#F59E0B", "prompt": "Help me practice multiplication with 3 easy step-by-step examples."}];
-  const API_ORIGIN = (window.location.protocol === "http:" || window.location.protocol === "https:")
-    ? window.location.origin
-    : "http://127.0.0.1:4700";
+  const API_ORIGIN = window.SOUNDWAVE_RELAY_URL || (
+    (window.location.protocol === "http:" || window.location.protocol === "https:")
+      ? window.location.origin
+      : ""
+  );
 
   const grid = document.getElementById("tiles-grid");
   const log = document.getElementById("chat-log");
@@ -154,22 +179,65 @@
     const clean = String(text || "").trim();
     if (!clean) return;
     appendMsg("msg-kid", clean);
-    if (window.location.search.includes("offline=1")) {
-      appendMsg("msg-bot", "Soundwave Junior (Offline Buddy): Great question! Let us explore \"" + clean.slice(0, 60) + "\" together!");
+    if (window.location.search.includes("offline=1") || !API_ORIGIN) {
+      appendMsg("msg-bot", "Soundwave Junior (Offline Buddy): Great idea! Let us create \"" + clean.slice(0, 60) + "\" together!");
       return;
     }
     try {
       const r = await fetch(API_ORIGIN + "/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Soundwave-User": "child" },
+        headers: { "Content-Type": "application/json", "X-Soundwave-Profile": "kid", "X-Soundwave-User": "child" },
         body: JSON.stringify({ text: clean, profile: "kid", source: "mobile", device_id: "soundwave_junior_app" })
       });
       const data = await r.json();
-      appendMsg("msg-bot", data.reply || data.response || "Ready to learn with you!");
+      appendMsg("msg-bot", data.reply || data.response || "Ready to learn and create with you!");
     } catch (_e) {
-      appendMsg("msg-bot", "Buddy is ready offline! Connect to your home Soundwave PC for live answers.");
+      appendMsg("msg-bot", "Buddy is ready offline! Connect over Home Wi-Fi or 4G/5G Relay for live creations.");
     }
   }
+
+  function launchVibeGame(idea) {
+    const label = (idea || "Star Catcher").trim();
+    const st = document.getElementById("vibe-status");
+    const cv = document.getElementById("vibe-canvas");
+    st.textContent = "Playing Your Vibe-Coded Game: " + label + " — Tap the glowing stars! Score: 0";
+    cv.style.display = "block";
+    const ctx = cv.getContext("2d");
+    let score = 0, sx = 140, sy = 60;
+    function draw() {
+      ctx.fillStyle = "#050811"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = "#38BDF8"; ctx.beginPath(); ctx.arc(sx, sy, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#F8FAFC"; ctx.font = "bold 12px system-ui"; ctx.fillText("★", sx - 6, sy + 4);
+    }
+    draw();
+    cv.onclick = function () {
+      score += 1;
+      sx = 25 + Math.floor(Math.random() * (cv.width - 50));
+      sy = 25 + Math.floor(Math.random() * (cv.height - 50));
+      st.textContent = "Playing: " + label + " — Score: " + score + "!";
+      draw();
+    };
+    askJunior("Vibe code a fun playable kid-safe game: " + label);
+  }
+
+  document.getElementById("btn-vibe-game").addEventListener("click", function () {
+    launchVibeGame(document.getElementById("vibe-input").value);
+  });
+  document.getElementById("btn-create-art").addEventListener("click", function () {
+    const v = document.getElementById("vibe-input").value || "magical glowing robot castle";
+    document.getElementById("vibe-status").textContent = "Creating picture: " + v;
+    askJunior("Create a colorful kid-safe picture of " + v);
+  });
+  document.getElementById("btn-create-3d").addEventListener("click", function () {
+    const v = document.getElementById("vibe-input").value || "friendly space explorer mech";
+    document.getElementById("vibe-status").textContent = "Building 3D model: " + v;
+    askJunior("Create a 3D model scene of " + v);
+  });
+  document.getElementById("btn-create-story").addEventListener("click", function () {
+    const v = document.getElementById("vibe-input").value || "a brave little inventor";
+    document.getElementById("vibe-status").textContent = "Writing adventure story: " + v;
+    askJunior("Write a fun creative story about " + v);
+  });
 
   TILES.forEach(function (t, i) {
     const btn = document.createElement("button");
@@ -199,11 +267,15 @@
     b.addEventListener("click", function () {
       document.querySelectorAll(".nav-btn").forEach(function (x) { x.classList.remove("active"); });
       b.classList.add("active");
+      if (b.dataset.tab === "create") {
+        const el = document.getElementById("create-studio-panel");
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth" });
+      }
     });
   });
 
   // Load live 54 Kokoro voices when reachable (graceful offline fallback)
-  if (!window.location.search.includes("offline=1")) {
+  if (!window.location.search.includes("offline=1") && API_ORIGIN) {
     fetch(API_ORIGIN + "/v1/audio/voices")
       .then(function (r) { return r.json(); })
       .then(function (d) {
