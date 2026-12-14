@@ -6,3 +6,6 @@ dist/
 *.exe
 *.zip
 *.tar.gz
+
+# Gemini Mission Handoff report
+memory/GEMINI_HANDOFF.md

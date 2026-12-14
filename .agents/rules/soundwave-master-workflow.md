@@ -1,0 +1,50 @@
+---
+trigger: always_on
+description: Soundwave Master Workflow Rules (v2026-12-13.5 | 24 Hardwired Rules) and Mandatory Gemini Handoff Protocol
+---
+
+# SOUNDWAVE MASTER WORKFLOW RULES (PERMANENTLY LOCKED)
+
+Cross-checked against `core/workflow_rules.py` (`WORKFLOW_RULES_VERSION = "2026-12-13.5"`, `24 HARDWIRED RULES`) and `GEMINI.md`. Never weaken or omit any rule below.
+
+## 1. RULE #0 / RULE #24 — MANDATORY WORKFLOW CHECKOFF + ZERO PRIMITIVE-CUBE SLOP
+- Stamp the Master Workflow Rules Checkoff (`Rules #0/#24, #21, #22, #23`) at the top of every response and every handoff file.
+- Enforce **RAG-First** (`vault/knowledge/` + `GraphManager`) -> **Local PC / `D:\Soundwave_Offload\`-First** -> **Live Internet Gap-Fill** (Poly Haven CC0 API, open-source GLBs, official docs) -> **Auto-Ingest** new findings into RAG.
+- NEVER ship primitive-cube slop: every 3D/game/video deliverable must use real CC0 PBR textures, HDRIs, sculpted/harvested meshes (`D:\Soundwave_Offload\aaa_asset_cache`), Blender 5.3 Slotted Actions (`bpy_extras.anim_utils.action_get_channelbag_for_slot`), and pass the `:11436` Qwen2.5-VL Visual Critic Q Gate (`/api/studio/qgate`).
+
+## 2. RULE #21 — IMMEDIATE GITHUB PUSH ON EVERY CHANGE
+- After every verified code/config/rule edit, run `git add`, `git commit`, `git push origin main`, reload `:4700` cleanly if backend changed, and confirm `DIRTY=0 | DRIFT=0 0`.
+
+## 3. RULE #22 — DASHBOARD THREE GOLDEN RULES (STRICTLY UNTOUCHABLE)
+- NEVER remove, hide, break, or replace the dashboard's (1) **Logo**, (2) **Voice**, or (3) **Galaxy (`Galaxy3D.jsx`)** visualizer.
+
+## 4. RULE #23 — PERMANENT LOCAL MODEL FREEZE (STRICTLY UNTOUCHABLE)
+- NEVER kill, unload, swap, downgrade, or touch the 4 local inference servers on ports:
+  - `:11434` (`Qwen3-14B-Heretic-ablite`)
+  - `:11435` (`Dolphin3.0-Qwen2.5-3b-Q4`)
+  - `:11436` (`Qwen2.5-VL-7B-Instruct-a`)
+  - `:11437` (`Dolphin3.0-Llama3.1-8B-Q`)
+
+## 5. HARDWARE, STORAGE & HYGIENE LOCKS
+- Repo: `C:\Users\rdiaz\Documents\Soundwave` (`rdiaz183/sound-waver`, FastAPI `:4700`, Python `C:\Users\rdiaz\AppData\Local\Programs\Python\Python312\python.exe`, Blender `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`).
+- Companion Repo: `C:\Users\rdiaz\Documents\Soundwave-Junior` (`rdiaz183/soundwave-junior`).
+- Heavy caches & generated outputs MUST stay on the 2 TB external SSD `D:\Soundwave_Offload\` (`aaa_asset_cache`, `Soundwave_Generated`, `Organized`, `Handoff_Logs`) — NEVER bloat `C:`.
+- Open->Must-Close: zero stray headless `blender.exe` processes after any render (`STRAY_HEADLESS_BLENDER=0`).
+- **AUTO-CLEAN AFTER EVERY TASK ("Test Quietly, Then Clean Up"):** Always delete temporary render frames, `%TEMP%\qgate_*.jpg` probes, test notes, and scratch scripts, and close test media players (`Microsoft.Media.Player`, `Video.UI`, `wmplayer`, `vlc`, `mpv`) after verification. Test tabs use `?mute=1`, test teardowns use hidden browsers, and engineering/audit runs NEVER auto-popup or leave media players open — only Auto-Popup when Rafael explicitly asks to generate/watch a deliverable.
+- Evidence Before Claims: run tests/endpoints live and record real outputs — never claim a fix works without running it.
+
+## 6. MANDATORY GEMINI MARKDOWN HANDOFF PROTOCOL (AFTER EVERY MISSION)
+- After completing ANY mission, ALWAYS write a detailed, UTF-8 (no BOM) Markdown report to:
+  `C:\Users\rdiaz\Documents\Soundwave\memory\GEMINI_HANDOFF.md`
+- Also archive a timestamped copy to `D:\Soundwave_Offload\Handoff_Logs\handoff_<YYYYMMDD_HHMMSS>.md` (if `D:\` exists).
+- Ensure `memory/GEMINI_HANDOFF.md` is in `.gitignore` (so it never dirties git status under Rule #21).
+- `memory/GEMINI_HANDOFF.md` MUST always contain these exact sections:
+  1. `## Mission & Rule Checkoff` (timestamp, mission name, checkoff of Rules #0/#24, #21, #22, #23)
+  2. `## What Was Done & How (Detailed)` (exact files created/edited, functions changed, root causes found, and why each fix was made)
+  3. `## Exact Verification Evidence` (verbatim live API/JSON responses, test suite/Live Gate pass counts, `git HEAD / DIRTY / DRIFT`, port health `:4700` and `:11434-:11437`, `STRAY_HEADLESS_BLENDER`)
+  4. `## Blockers / Open Issues` (verbatim error/traceback if anything failed, or `None`)
+  5. `## Recommended Next Step for Gemini` (concise handoff note)
+
+## 7. HARDWIRED RULES REFERENCE (`core/workflow_rules.py` v2026-12-13.5)
+All 24 rules in `core/workflow_rules.py` remain strictly enforced:
+1. `UNIVERSAL_OS_AGNOSTIC` | 2. `ACTION_OVER_TALK_ANTI_FAKE_COMPLETION` | 3. `OPEN_SOURCE_70_PERCENT_HARVEST` | 4. `FRONT_DOOR_CHAT_VERIFICATION` | 5. `ZERO_INTERFERENCE_AUTONOMY` | 6. `PERMANENT_MODEL_FREEZE` | 7. `CONCURRENT_MULTI_USER_ISOLATION` | 8. `SPLIT_6H_OVERNIGHT_SINGLE_APP_LIMIT` | 9. `OPEN_MUST_CLOSE_APP_LIFECYCLE` | 10. `HARD_ANTI_SLOP_REAL_ASSET_LIBRARY` | 11. `AUTO_FILE_SORTING_DECLUTTER` | 12. `AUTO_OVERNIGHT_NOTIFICATION_POPUP` | 13. `MANDATORY_AUTO_ERASE_TEST_ARTIFACTS` | 14. `DAILY_THEAISEARCH_CODE_ONLY_SCOUT` | 15. `STANDALONE_PER_CREATION_UNIVERSAL` | 16. `UNIVERSAL_INTERNET_CROSS_REFERENCE` | 17. `TRIPLE_PASS_REPO_CROSS_REFERENCE` | 18. `ZERO_MANUAL_INPUT_FULL_AUTONOMY` | 19. `DUAL_SUITE_LIVE_VERIFICATION_GATE` | 20. `COMPLETE_AAA_GAME_STUDIO_PIPELINE` | 21. `IMMEDIATE_GITHUB_PUSH_ON_EVERY_CHANGE` | 22. `DASHBOARD_THREE_GOLDEN_RULES` | 23. `PERMANENT_LOCAL_MODEL_FREEZE` | 24. `PERMANENT_GEMINI_GOOGLE_WORKFLOW_AND_NO_SLOP`

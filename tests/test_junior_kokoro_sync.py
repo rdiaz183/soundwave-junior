@@ -1,4 +1,4 @@
-﻿"""Live sync gate for Soundwave-Junior <-> Soundwave :4700 (54-voice Kokoro + Kid-Safe RBAC)."""
+"""Live sync gate for Soundwave-Junior <-> Soundwave :4700 (54-voice Kokoro + Kid-Safe RBAC)."""
 import requests
 
 BASE = "http://127.0.0.1:4700"
