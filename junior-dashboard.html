@@ -170,6 +170,83 @@
   const input = document.getElementById("chat-input");
   const voiceSel = document.getElementById("voice-select");
   const voiceLbl = document.getElementById("voice-count-label");
+  const rbacBadge = document.getElementById("rbac-badge");
+  const emailInput = document.getElementById("junior-email-input");
+  const signinBtn = document.getElementById("btn-junior-signin");
+
+  let activeAccount = null;
+  try {
+    const saved = localStorage.getItem("sw_junior_active_account");
+    if (saved) activeAccount = JSON.parse(saved);
+  } catch (_e) {}
+
+  function applyAccountUI() {
+    if (!activeAccount || !activeAccount.email) return;
+    if (emailInput) emailInput.value = activeAccount.email;
+    if (rbacBadge) {
+      rbacBadge.textContent = "KID-SAFE MODE ACTIVE • " + (activeAccount.display_name || activeAccount.email.split("@")[0]).toUpperCase();
+    }
+  }
+  applyAccountUI();
+
+  function accountHeaders() {
+    const h = { "Content-Type": "application/json", "X-Soundwave-Profile": "kid", "X-Soundwave-User": "child" };
+    if (activeAccount && activeAccount.session_token) h["X-Soundwave-Token"] = activeAccount.session_token;
+    if (activeAccount && activeAccount.email) h["X-Soundwave-Email"] = activeAccount.email;
+    return h;
+  }
+
+  async function signInJuniorAccount(rawEmail) {
+    const em = String(rawEmail || "").trim().toLowerCase();
+    if (!em || !em.includes("@")) {
+      appendMsg("msg-bot", "Enter a valid family or kid email address to switch profiles.");
+      return;
+    }
+    const devName = /Android/i.test(navigator.userAgent) ? "Junior Android" : "Junior Web/Desktop";
+    if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+      try {
+        const r = await fetch(API_ORIGIN + "/api/accounts/signin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: em, device_name: devName })
+        });
+        const d = await r.json();
+        if (d && d.ok) {
+          activeAccount = {
+            email: d.email,
+            account_id: d.account_id,
+            display_name: d.display_name || em.split("@")[0],
+            session_id: d.session_id,
+            session_token: d.session_token,
+            kids_safe_mode: true
+          };
+          try { localStorage.setItem("sw_junior_active_account", JSON.stringify(activeAccount)); } catch (_e) {}
+          applyAccountUI();
+          log.innerHTML = "";
+          appendMsg("msg-bot", "Switched to isolated Kid Profile: " + activeAccount.display_name + " (" + activeAccount.account_id + ").");
+          return;
+        }
+      } catch (_e) {}
+    }
+    activeAccount = {
+      email: em,
+      account_id: "offline_" + em.replace(/[^a-z0-9]/g, "_").slice(0, 16),
+      display_name: em.split("@")[0],
+      session_id: "offline_local",
+      session_token: "",
+      kids_safe_mode: true
+    };
+    try { localStorage.setItem("sw_junior_active_account", JSON.stringify(activeAccount)); } catch (_e) {}
+    applyAccountUI();
+    log.innerHTML = "";
+    appendMsg("msg-bot", "Switched to offline Kid Profile: " + activeAccount.display_name + ".");
+  }
+
+  if (signinBtn && emailInput) {
+    signinBtn.addEventListener("click", function () {
+      signInJuniorAccount(emailInput.value);
+    });
+  }
 
   function appendMsg(cls, text) {
     const div = document.createElement("div");
@@ -188,10 +265,18 @@
       return;
     }
     try {
+      const hdrs = accountHeaders();
+      if (activeAccount && activeAccount.session_token) {
+        fetch(API_ORIGIN + "/api/accounts/chat", {
+          method: "POST",
+          headers: hdrs,
+          body: JSON.stringify({ sender: "user", message: clean })
+        }).catch(function () {});
+      }
       const r = await fetch(API_ORIGIN + "/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Soundwave-Profile": "kid", "X-Soundwave-User": "child" },
-        body: JSON.stringify({ text: clean, profile: "kid", source: "mobile", device_id: "soundwave_junior_app" })
+        headers: hdrs,
+        body: JSON.stringify({ text: clean, profile: "kid", source: "mobile", device_id: "soundwave_junior_app", account_id: activeAccount ? activeAccount.account_id : "" })
       });
       const data = await r.json();
       appendMsg("msg-bot", data.reply || data.response || "Ready to learn and create with you!");
@@ -206,6 +291,13 @@
     const cv = document.getElementById("vibe-canvas");
     st.textContent = "Playing Your Vibe-Coded Game: " + label + " — Tap the glowing stars! Score: 0";
     cv.style.display = "block";
+    if (!window.location.search.includes("offline=1") && API_ORIGIN && activeAccount && activeAccount.session_token) {
+      fetch(API_ORIGIN + "/api/accounts/projects", {
+        method: "POST",
+        headers: accountHeaders(),
+        body: JSON.stringify({ title: label, kind: "vibe_game", payload: { engine: "canvas2d", owner: activeAccount.account_id } })
+      }).catch(function () {});
+    }
     const ctx = cv.getContext("2d");
     let score = 0, sx = 140, sy = 60;
     function draw() {
