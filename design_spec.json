@@ -1,0 +1,55 @@
+{
+  "app_name": "Soundwave Junior",
+  "tagline": "Your Friendly Local Voice & Learning Buddy",
+  "theme": {
+    "bg": "#0B1226",
+    "surface": "#131F3D",
+    "primary": "#38BDF8",
+    "accent": "#F59E0B",
+    "success": "#10B981",
+    "purple": "#A855F7",
+    "text": "#F8FAFC",
+    "muted": "#CBD5E1"
+  },
+  "voice_buddy": {
+    "title": "Voice Buddy Studio",
+    "subtitle": "54 Local Kokoro Voices \u2014 100% Offline",
+    "default_voice": "af_heart"
+  },
+  "tiles": [
+    {
+      "id": "learn",
+      "title": "Explore & Learn",
+      "icon": "planet",
+      "color": "#38BDF8",
+      "prompt": "Teach me a fun science fact about space for kids!"
+    },
+    {
+      "id": "stories",
+      "title": "Story Time",
+      "icon": "book",
+      "color": "#A855F7",
+      "prompt": "Tell me a short cheerful bedtime adventure story about a friendly robot."
+    },
+    {
+      "id": "games",
+      "title": "Brain Games",
+      "icon": "puzzle",
+      "color": "#10B981",
+      "prompt": "Give me a fun kid-friendly riddle with 3 multiple choice answers!"
+    },
+    {
+      "id": "homework",
+      "title": "Homework Helper",
+      "icon": "pencil",
+      "color": "#F59E0B",
+      "prompt": "Help me practice multiplication with 3 easy step-by-step examples."
+    }
+  ],
+  "kid_rbac": {
+    "role": "child",
+    "admin_controls_exposed": false,
+    "offline_only_assets": true,
+    "min_touch_target_px": 48
+  }
+}
