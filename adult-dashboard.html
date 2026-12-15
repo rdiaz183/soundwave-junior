@@ -139,7 +139,22 @@
   function getEngineBase() {
     if (window.SOUNDWAVE_RELAY_URL) return window.SOUNDWAVE_RELAY_URL;
     if (location.protocol.startsWith("http")) return location.origin;
-    return "";
+    try {
+      const saved = localStorage.getItem("sw_host");
+      if (saved) return saved.replace(/\/$/, "");
+    } catch (_e) {}
+    return "http://192.168.0.252:4700";
+  }
+  async function swFetch(path, opts, ms) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms || 8000);
+    try {
+      return await fetch(getEngineBase() + path, Object.assign({ signal: c.signal, cache: "no-store" }, opts || {}));
+    } finally { clearTimeout(t); }
+  }
+  function setStep(txt) {
+    const p = document.getElementById("live-step-pill");
+    if (p) p.textContent = txt;
   }
   function switchTab(id, btn) {
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -156,10 +171,19 @@
     log.scrollTop = log.scrollHeight;
   }
   function previewAsset(label) {
-    document.getElementById("vp-caption").textContent = "Loaded on Asset Viewport: " + label + " (Adult 100% Mode)";
+    document.getElementById("vp-caption").textContent = "Requesting from Soundwave: " + label;
+    quickAction("Show the latest " + label);
   }
-  function runVoice() {
-    appendMsg("sw", "Voice bridge ready (Kokoro 54-voice engine synced).");
+  async function runVoice() {
+    try {
+      const r = await swFetch("/v1/audio/voices", {}, 6000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      const list = d.kokoro_voices || d.voices || d.data || [];
+      appendMsg("sw", "Voice engine online: " + (Array.isArray(list) ? list.length : 0) + " local Kokoro voices.");
+    } catch (e) {
+      appendMsg("sw", "Voice engine unreachable: " + e.message);
+    }
   }
   function openAndroidApp(appName) {
     if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === "function") {
@@ -180,21 +204,31 @@
     if (!text) return;
     inp.value = "";
     appendMsg("me", text);
-    const base = getEngineBase();
-    if (!base) {
-      appendMsg("sw", "Queued in Offline Adult Mode: " + text + " (will sync automatically over Home LAN or 4G/5G Relay).");
-      return;
-    }
+    const hdr = { "Content-Type": "application/json", "X-Soundwave-Profile": PROFILE_TYPE, "X-Soundwave-User": "adult" };
+    setStep("WORKING");
     try {
-      const r = await fetch(base + "/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Soundwave-Profile": PROFILE_TYPE, "X-Soundwave-User": "adult" },
-        body: JSON.stringify({ text, profile: PROFILE_TYPE, source: "mobile_adult" })
-      });
-      const d = await r.json();
-      appendMsg("sw", d.reply || "Command executed.");
+      const r = await swFetch("/api/chat/async", { method: "POST", headers: hdr, body: JSON.stringify({ text, profile: PROFILE_TYPE, source: "mobile_adult" }) }, 8000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const job = await r.json();
+      if (!job.ok || !job.job_id) throw new Error("job rejected");
+      const t0 = Date.now();
+      while (Date.now() - t0 < 600000) {
+        await new Promise((res) => setTimeout(res, 2000));
+        const s = await swFetch("/api/chat/job/" + encodeURIComponent(job.job_id), {}, 8000);
+        const d = await s.json();
+        if (d.status === "done") {
+          const reply = d.result && (d.result.reply || d.result.response);
+          appendMsg("sw", reply || "Soundwave returned no reply text.");
+          setStep("IDLE");
+          return;
+        }
+        if (d.status === "error" || d.status === "not_found") throw new Error(d.error || d.status);
+        setStep("WORKING " + Math.round(d.elapsed_sec || 0) + "s");
+      }
+      throw new Error("timed out after 10 minutes");
     } catch (e) {
-      appendMsg("sw", "Engine unreachable — saved locally for automatic relay sync.");
+      appendMsg("sw", "Engine unreachable (" + getEngineBase() + "): " + e.message + ". Nothing was executed.");
+      setStep("OFFLINE");
     }
   }
 </script>

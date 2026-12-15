@@ -163,8 +163,14 @@
   const API_ORIGIN = window.SOUNDWAVE_RELAY_URL || (
     (window.location.protocol === "http:" || window.location.protocol === "https:")
       ? window.location.origin
-      : ""
+      : (function () { try { return (localStorage.getItem("sw_host") || "").replace(/\/$/, ""); } catch (_e) { return ""; } })() || "http://192.168.0.252:4700"
   );
+  async function jfetch(path, opts, ms) {
+    const c = new AbortController();
+    const t = setTimeout(function () { c.abort(); }, ms || 8000);
+    try { return await fetch(API_ORIGIN + path, Object.assign({ signal: c.signal, cache: "no-store" }, opts || {})); }
+    finally { clearTimeout(t); }
+  }
 
   const grid = document.getElementById("tiles-grid");
   const log = document.getElementById("chat-log");
@@ -274,15 +280,26 @@
           body: JSON.stringify({ sender: "user", message: clean })
         }).catch(function () {});
       }
-      const r = await fetch(API_ORIGIN + "/api/chat", {
-        method: "POST",
-        headers: hdrs,
-        body: JSON.stringify({ text: clean, profile: "kid", source: "mobile", device_id: "soundwave_junior_app", account_id: activeAccount ? activeAccount.account_id : "" })
-      });
-      const data = await r.json();
-      appendMsg("msg-bot", data.reply || data.response || "Ready to learn and create with you!");
+      const body = JSON.stringify({ text: clean, profile: "kid", source: "mobile", device_id: "soundwave_junior_app", child_id: activeAccount ? activeAccount.account_id : "", user_email: activeAccount ? activeAccount.email : "" });
+      const r = await jfetch("/api/chat/async", { method: "POST", headers: hdrs, body: body }, 8000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const job = await r.json();
+      if (!job.ok || !job.job_id) throw new Error("job rejected");
+      const t0 = Date.now();
+      while (Date.now() - t0 < 300000) {
+        await new Promise(function (res) { setTimeout(res, 1500); });
+        const s = await jfetch("/api/chat/job/" + encodeURIComponent(job.job_id), {}, 8000);
+        const d = await s.json();
+        if (d.status === "done") {
+          const reply = d.result && (d.result.reply || d.result.response);
+          appendMsg("msg-bot", reply || "I could not come up with an answer. Try asking differently!");
+          return;
+        }
+        if (d.status === "error" || d.status === "not_found") throw new Error(d.error || d.status);
+      }
+      throw new Error("timed out");
     } catch (_e) {
-      appendMsg("msg-bot", "Buddy is ready offline! Connect over Home Wi-Fi or 4G/5G Relay for live creations.");
+      appendMsg("msg-bot", "I can't reach Soundwave right now (" + _e.message + "). Make sure you're on home Wi-Fi.");
     }
   }
 
@@ -315,6 +332,18 @@
       draw();
     };
     askJunior("Vibe code a fun playable kid-safe game: " + label);
+    if (!window.location.search.includes("offline=1")) {
+      jfetch("/api/junior/game-anything/create", {
+        method: "POST",
+        headers: accountHeaders(),
+        body: JSON.stringify({ topic: label, subject: "Fun", grade_level: "Kid Mode", learner_id: activeAccount ? activeAccount.account_id : "junior" })
+      }, 120000).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.play_url) {
+          st.textContent = "Your game is ready: " + label;
+          window.open(API_ORIGIN + d.play_url, "_blank");
+        }
+      }).catch(function () {});
+    }
   }
 
   document.getElementById("btn-vibe-game").addEventListener("click", function () {
@@ -358,6 +387,10 @@
 
   document.getElementById("btn-voice-hi").addEventListener("click", function () {
     appendMsg("msg-bot", "Voice Buddy (" + voiceSel.value + "): Hi there! Let us explore something awesome today!");
+    jfetch("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: "Hi there! Let us explore something awesome today!", voice: voiceSel.value }) }, 15000)
+      .then(function (r) { return r.ok ? r.blob() : null; })
+      .then(function (b) { if (b && b.size > 0) new Audio(URL.createObjectURL(b)).play().catch(function () {}); })
+      .catch(function () {});
   });
 
   document.querySelectorAll(".nav-btn").forEach(function (b) {

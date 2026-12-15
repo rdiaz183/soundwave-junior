@@ -1,0 +1,15 @@
+{
+  "appId": "com.soundwave.adult",
+  "appName": "Soundwave Adult",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "backgroundColor": "#050811",
+    "allowMixedContent": true
+  }
+}
