@@ -1,0 +1,9 @@
+{
+  "name": "soundwave-windows-build-tools",
+  "version": "2.3.0",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

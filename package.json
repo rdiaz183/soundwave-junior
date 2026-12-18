@@ -4,14 +4,15 @@
   "description": "Soundwave Mobile & Multi-Device Dual-Edition Repo (Adult Command Edition com.soundwave.adult + Kids Edition com.soundwave.junior)",
   "main": "electron-main.js",
   "scripts": {
-    "start": "electron . --edition=adult",
-    "start:adult": "electron . --edition=adult",
-    "start:kids": "electron . --edition=kids",
-    "build:windows": "electron-builder --win nsis --x64 --publish never"
+    "start": "node tools/windows/node_modules/electron/cli.js . --edition=adult",
+    "start:adult": "node tools/windows/node_modules/electron/cli.js . --edition=adult",
+    "start:kids": "node tools/windows/node_modules/electron/cli.js . --edition=kids",
+    "build:windows": "node tools/windows/node_modules/electron-builder/cli.js --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "io.github.rdiaz183.soundwavejunior",
     "productName": "Soundwave Junior",
+    "electronVersion": "45.8.2",
     "files": [
       "electron-main.js",
       "index.html",
@@ -67,9 +68,5 @@
     "@capacitor/android": "^6.2.4",
     "@capacitor/cli": "^6.2.4",
     "@capacitor/core": "^6.2.4"
-  },
-  "devDependencies": {
-    "electron": "^41.0.0",
-    "electron-builder": "^26.18.0"
   }
 }

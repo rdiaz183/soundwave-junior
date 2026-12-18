@@ -140,6 +140,9 @@ def test_edition_dashboards_and_offline_runtime_have_no_embedded_cloud_sdk_or_cr
 
 def test_windows_release_asset_matches_installer_and_download():
     package = read_json("package.json")
+    tools = read_json("tools/windows/package.json")
+    root_lock = read_json("package-lock.json")
+    tools_lock = read_json("tools/windows/package-lock.json")
     workflow = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     script = (ROOT / "scripts" / "build_windows_installer.ps1").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -147,7 +150,11 @@ def test_windows_release_asset_matches_installer_and_download():
 
     assert package["build"]["win"]["artifactName"] == "Soundwave-Junior-Windows.${ext}"
     assert package["build"]["win"]["target"] == [{"target": "nsis", "arch": ["x64"]}]
-    assert "electron-builder --win nsis --x64" in package["scripts"]["build:windows"]
+    assert "electron-builder/cli.js --win nsis --x64" in package["scripts"]["build:windows"]
+    assert package["build"]["electronVersion"] == tools["devDependencies"]["electron"]
+    assert "electron" not in package.get("devDependencies", {})
+    assert "node_modules/electron" not in root_lock["packages"]
+    assert tools_lock["packages"]["node_modules/electron"]["version"] == package["build"]["electronVersion"]
     assert f"releases/download/latest-apk/{asset}" in readme
     assert f"gh release upload latest-apk release-artifacts/{asset} --clobber" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow

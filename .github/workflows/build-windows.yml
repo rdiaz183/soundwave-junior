@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/windows/package-lock.json
       - name: Build installer
         shell: powershell
         run: .\scripts\build_windows_installer.ps1
