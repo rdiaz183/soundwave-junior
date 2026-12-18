@@ -1,6 +1,6 @@
 {
   "app": "Soundwave Mobile Dual-Edition Suite",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
   "mobile_repo": "https://github.com/rdiaz183/soundwave-junior",
@@ -21,6 +21,6 @@
       "kids_safe_mode": true
     }
   },
-  "updated_at": "2026-12-14",
+  "updated_at": "2026-12-18",
   "lan_url": "http://192.168.0.252:4700"
 }

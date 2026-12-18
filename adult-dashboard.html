@@ -2,142 +2,575 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Soundwave Mobile — Adult Command Edition</title>
+<script type="module" src="vendor/model-viewer.min.js"></script>
 <style>
   :root {
-    --bg: #050811; --card: #0c1324; --border: rgba(56,189,248,.22);
-    --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --emerald: #10b981;
+    --bg: #050811;
+    --bg-elev: #0b1120;
+    --card: #0e1629;
+    --card-2: #121c33;
+    --border: rgba(56, 189, 248, 0.22);
+    --border-strong: rgba(56, 189, 248, 0.42);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --violet: #a855f7;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --nav-h: 64px;
+    --app-h: 100dvh;
   }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 76px; }
-  header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: rgba(5,8,17,.94); position: sticky; top: 0; z-index: 10; }
-  .brand { font-weight: 800; letter-spacing: .06em; font-size: 16px; color: var(--accent); }
-  .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(16,185,129,.15); color: var(--emerald); border: 1px solid rgba(16,185,129,.35); }
-  main { max-width: 720px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
-  .panel { display: none; gap: 14px; }
-  .panel.active { display: grid; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
-  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-  .viewport { height: 220px; border-radius: 12px; background: radial-gradient(circle at 30% 25%, #0f2544, #070b16); border: 1px solid rgba(56,189,248,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; overflow: hidden; position: relative; }
-  .viewport img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
-  .vp-caption { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .chat-log { max-height: 190px; overflow-y: auto; display: grid; gap: 8px; margin-bottom: 10px; font-size: 14px; }
-  .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.4; }
-  .msg.sw { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.25); }
-  .msg.me { background: rgba(148,163,184,.14); justify-self: end; }
-  .row { display: flex; gap: 8px; }
-  input { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--border); background: #070d1c; color: var(--text); padding: 0 12px; font-size: 15px; }
-  button { min-height: 48px; padding: 0 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--accent); color: #04101d; }
-  button.sec { background: rgba(148,163,184,.15); color: var(--text); border: 1px solid var(--border); }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #070c18; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); }
-  nav button { background: transparent; color: var(--muted); border-radius: 0; font-size: 12px; min-height: 64px; }
-  nav button.active { color: var(--accent); border-top: 2px solid var(--accent); }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background: radial-gradient(circle at 18% 0%, #101f3d 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    min-height: var(--app-h, 100dvh);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: calc(var(--nav-h) + max(env(safe-area-inset-bottom, 8px), 8px));
+  }
+
+  header {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    background: rgba(5, 8, 17, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: max(env(safe-area-inset-top, 10px), 10px) max(env(safe-area-inset-right, 16px), 16px) 10px max(env(safe-area-inset-left, 16px), 16px);
+  }
+
+  .header-inner {
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    font-size: clamp(14px, 2.2vw, 17px);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .header-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    white-space: nowrap;
+  }
+
+  .pill.status {
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.35);
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  main {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(12px, 2vw, 22px) max(env(safe-area-inset-left, 14px), 14px) 16px max(env(safe-area-inset-right, 14px), 14px);
+    display: grid;
+    gap: 14px;
+  }
+
+  .panel { display: none; width: 100%; }
+  .panel.active { display: grid; gap: 14px; }
+
+  .studio-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .studio-layout {
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 18px;
+    }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: clamp(13px, 1.8vw, 18px);
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (max-width: 440px) {
+    .mode-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .mode-btn {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: rgba(148, 163, 184, 0.1);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #04101d;
+    border-color: var(--accent);
+  }
+
+  .viewport {
+    width: 100%;
+    min-height: clamp(220px, 34dvh, 380px);
+    border-radius: 14px;
+    background: radial-gradient(circle at 30% 22%, #112a4d, #070b16);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    overflow: hidden;
+    position: relative;
+    gap: 10px;
+  }
+
+  .viewport img,
+  .viewport video,
+  .viewport model-viewer {
+    width: 100%;
+    max-height: clamp(200px, 32dvh, 340px);
+    border-radius: 10px;
+    object-fit: contain;
+    background: #04070f;
+  }
+
+  .viewport model-viewer {
+    height: clamp(210px, 32dvh, 330px);
+  }
+
+  .vp-title {
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+
+  .vp-caption {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.4;
+  }
+
+  .studio-controls {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--card-2);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .studio-section { display: none; gap: 10px; }
+  .studio-section.active { display: grid; }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+  }
+
+  .row-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 420px) {
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  input, select {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #070d1c;
+    color: var(--text);
+    padding: 0 12px;
+    font-size: 14.5px;
+  }
+
+  button {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    background: var(--accent);
+    color: #04101d;
+    white-space: nowrap;
+  }
+
+  button.sec {
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  button.purple {
+    background: linear-gradient(135deg, var(--violet), #7c3aed);
+    color: #fff;
+  }
+
+  .chat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: clamp(280px, 42dvh, 520px);
+  }
+
+  .chat-log {
+    flex: 1;
+    min-height: 180px;
+    max-height: clamp(240px, 38dvh, 420px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #070d1c;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 14px;
+  }
+
+  .msg {
+    padding: 10px 12px;
+    border-radius: 12px;
+    line-height: 1.42;
+    max-width: 90%;
+    word-wrap: break-word;
+  }
+
+  .msg.sw {
+    align-self: flex-start;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+
+  .msg.me {
+    align-self: flex-end;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  audio {
+    width: 100%;
+    height: 38px;
+  }
+
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    display: flex;
+    justify-content: center;
+    background: rgba(7, 12, 24, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+  }
+
+  .nav-inner {
+    width: 100%;
+    max-width: 600px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    height: var(--nav-h);
+  }
+
+  nav button {
+    background: transparent;
+    color: var(--muted);
+    border-radius: 0;
+    font-size: 13px;
+    min-height: var(--nav-h);
+    border-top: 2px solid transparent;
+  }
+
+  nav button.active {
+    color: var(--accent);
+    border-top-color: var(--accent);
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">SOUNDWAVE OS</div>
-  <div style="display:flex;align-items:center;gap:8px;">
-    <span class="pill" id="live-step-pill" style="background:rgba(56,189,248,.12);color:#38bdf8;border-color:rgba(56,189,248,.35);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">IDLE</span>
-    <span class="pill" id="profile-badge">ADULT • 100% AUTONOMY</span>
+  <div class="header-inner">
+    <div class="brand-wrap">
+      <img class="brand-logo" src="decepticon-logo.png" alt="Soundwave" />
+      <div class="brand">SOUNDWAVE OS</div>
+    </div>
+    <div class="header-pills">
+      <span class="pill status" id="live-step-pill">IDLE</span>
+      <span class="pill" id="profile-badge">ADULT MODE</span>
+    </div>
   </div>
 </header>
 
 <main>
-  <!-- TAB 1: LIVE ASSET VIEWPORT + CHAT & VOICE -->
-  <section class="panel active" id="tab-home">
-    <div class="card">
-      <h2>Live Asset Viewport</h2>
-      <div class="viewport" id="asset-viewport">
-        <div style="font-size:28px;color:#38bdf8;font-weight:800;">4K / 3D ASSET STAGE</div>
-        <div class="vp-caption" id="vp-caption">Ready — tap Preview Latest Render or ask Soundwave to generate 4K art, 3D models, or apps.</div>
+  <!-- UNIFIED STUDIO + CHAT PAGE -->
+  <section class="panel active" id="tab-studio">
+    <div class="studio-layout">
+      <!-- Unified Studio Viewport & Controls -->
+      <div class="card">
+        <div class="card-head">
+          <h2>Unified Studio</h2>
+          <span class="sub">4K Video &bull; 3D Models &bull; Voice &bull; Sounds</span>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Studio Preview Mode">
+          <button class="mode-btn active" type="button" data-mode="video" onclick="setStudioMode('video', this)">4K Preview</button>
+          <button class="mode-btn" type="button" data-mode="3d" onclick="setStudioMode('3d', this)">3D Model</button>
+          <button class="mode-btn" type="button" data-mode="voice" onclick="setStudioMode('voice', this)">Voice</button>
+          <button class="mode-btn" type="button" data-mode="sound" onclick="setStudioMode('sound', this)">Sounds</button>
+        </div>
+
+        <div class="viewport" id="asset-viewport">
+          <div class="vp-title" id="vp-title">4K / 3D STUDIO</div>
+          <div class="vp-caption" id="vp-caption">Ready — preview 4K renders, 3D models, voices, or create new sounds right here. Everything runs automatically in the background.</div>
+        </div>
+
+        <div class="studio-controls">
+          <!-- 4K Preview Controls -->
+          <div class="studio-section active" id="sec-video">
+            <div class="row">
+              <input id="video-prompt" placeholder="Describe a 4K scene or shot to create..." aria-label="Describe a 4K scene" />
+              <button type="button" onclick="create4KScene()">Create 4K</button>
+            </div>
+            <div class="row-wrap">
+              <button class="sec" type="button" style="flex:1" onclick="previewAsset('4K Video Preview')">Show Latest 4K</button>
+              <button class="sec" type="button" style="flex:1" onclick="checkQuality()">Check Quality</button>
+            </div>
+          </div>
+
+          <!-- 3D Model Preview Controls -->
+          <div class="studio-section" id="sec-3d">
+            <div class="row">
+              <input id="model-prompt" placeholder="Describe a 3D model or scene to build..." aria-label="Describe a 3D model" />
+              <button type="button" onclick="create3DModel()">Build 3D</button>
+            </div>
+            <div class="row-wrap">
+              <button class="sec" type="button" style="flex:1" onclick="previewAsset('3D GLB Model Preview')">Show Latest 3D</button>
+              <button class="sec" type="button" style="flex:1" onclick="quickAction('Build a clean 3D physics preview scene')">3D Physics</button>
+            </div>
+          </div>
+
+          <!-- Voice Preview Controls -->
+          <div class="studio-section" id="sec-voice">
+            <div class="row">
+              <select id="voice-select" aria-label="Choose local Kokoro voice">
+                <option value="af_heart">Heart (Warm)</option>
+                <option value="am_michael">Michael (Explorer)</option>
+                <option value="bf_emma">Emma (Storyteller)</option>
+              </select>
+              <button type="button" onclick="testVoice()">Preview Voice</button>
+            </div>
+            <input id="voice-text" placeholder="Line to speak aloud..." value="Soundwave Adult Studio is online and ready." aria-label="Line to speak" />
+            <div class="sub" id="voice-status">Connects to your local Kokoro 54-voice engine automatically.</div>
+            <audio id="voice-player" controls style="display:none;"></audio>
+          </div>
+
+          <!-- Sound Creation & Sounds Controls -->
+          <div class="studio-section" id="sec-sound">
+            <div class="row">
+              <input id="sound-prompt" placeholder="e.g. heavy rain with distant thunder, sci-fi synth loop..." aria-label="Describe a sound or music clip" />
+              <button class="purple" type="button" onclick="createSound()">Make Sound</button>
+            </div>
+            <div class="row-wrap">
+              <button class="sec" type="button" style="flex:1" onclick="quickSound('Rain and distant thunder stereo foley')">Rain &amp; Thunder</button>
+              <button class="sec" type="button" style="flex:1" onclick="quickSound('Retro synthwave game intro loop')">Game Intro</button>
+              <button class="sec" type="button" style="flex:1" onclick="quickSound('Clean UI confirmation chime')">UI Chime</button>
+            </div>
+            <audio id="sound-player" controls style="display:none;"></audio>
+          </div>
+        </div>
       </div>
-      <div class="row" style="margin-top:10px;">
-        <button class="sec" style="flex:1" onclick="previewAsset('4K Cycles Hero Render')">4K Preview</button>
-        <button class="sec" style="flex:1" onclick="previewAsset('3D GLB Workshop Stage')">3D Model</button>
-        <button class="sec" style="flex:1" onclick="runVoice()">Voice</button>
+
+      <!-- Plain-English Chat & Voice -->
+      <div class="card chat-card">
+        <div class="card-head">
+          <h2>Chat &amp; Voice</h2>
+          <span class="sub" id="engine-label">Local PC Relay</span>
+        </div>
+        <div class="chat-log" id="chat-log" role="log" aria-live="polite">
+          <div class="msg sw">Soundwave Adult Edition is ready. Tell me what you want to build in plain English — previews show up right in the Studio.</div>
+        </div>
+        <div class="row">
+          <input id="chat-in" placeholder="Tell Soundwave what to build..." aria-label="Tell Soundwave what to build" />
+          <button type="button" onclick="sendCmd()">Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MINIMAL PHONE SETUP TAB -->
+  <section class="panel" id="tab-setup">
+    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
+      <h2>Phone Setup (1-Tap)</h2>
+      <p class="sub">
+        1. Default Assistant &bull; 2. Floating Orb &bull; 3. Always-On Battery &bull; 4. Phone Controls
+      </p>
+      <div class="grid2">
+        <button type="button" onclick="openAndroidApp('voice_input')">1. Default Assistant</button>
+        <button type="button" onclick="openAndroidApp('overlay')">2. Floating Orb</button>
+        <button type="button" onclick="openAndroidApp('battery')">3. Always-On Battery</button>
+        <button type="button" onclick="openAndroidApp('accessibility')">4. Phone Controls</button>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Live Command &amp; Voice</h2>
-      <div class="chat-log" id="chat-log">
-        <div class="msg sw">Soundwave Adult Edition online. Full 100% autonomy active across 4K Studio, Armory, RAG, and Pipelines.</div>
-      </div>
+    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
+      <h2>PC Host Address</h2>
+      <p class="sub">Connects automatically on home Wi-Fi, then cellular relay, then offline mode.</p>
       <div class="row">
-        <input id="chat-in" placeholder="Command Soundwave..." aria-label="Command Soundwave" />
-        <button onclick="sendCmd()">Send</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: 3D / 4K STUDIO -->
-  <section class="panel" id="tab-studio">
-    <div class="card">
-      <h2>AAA 3D &amp; 4K Studio</h2>
-      <div class="grid2">
-        <button onclick="quickAction('Autonomous 4K Cycles Hero Render')">4K Cycles Render</button>
-        <button onclick="quickAction('Blender 5.3 Physics Simulation')">Physics Sim</button>
-        <button class="sec" onclick="quickAction('UE5.5 Cinematic Sequencer Plan')">UE5.5 MRQ Plan</button>
-        <button class="sec" onclick="quickAction('Run Qwen2.5-VL Visual Q Gate')">Visual Q Gate</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 3: ARMORY, ACCESSIBILITY AUTONOMY & PIPELINES -->
-  <section class="panel" id="tab-armory">
-    <div class="card">
-      <h2>Ambient Corner-Orb &amp; Default Assistant Setup (1-Tap)</h2>
-      <p style="font-size:13px;color:var(--muted);margin:0 0 10px;" id="acc-status-lbl">
-        1. Default Assistant &bull; 2. Display Over Apps (Corner Orb) &bull; 3. Wake-Word / Battery Unrestricted &bull; 4. Accessibility
-      </p>
-      <div class="grid2">
-        <button onclick="openAndroidApp('voice_input')">1. Set Default Assistant</button>
-        <button onclick="openAndroidApp('overlay')">2. Display Over Apps</button>
-        <button onclick="openAndroidApp('battery')">3. Unrestricted Battery</button>
-        <button onclick="openAndroidApp('accessibility')">4. Enable Accessibility</button>
-      </div>
-    </div>
-    <div class="card">
-      <h2>Armory &amp; Autonomous Pipelines</h2>
-      <div class="grid2">
-        <button onclick="quickAction('Execute Autonomous Goal Pipeline')">Run Pipeline</button>
-        <button onclick="quickAction('Open ArtCraft Studio on Home PC')">ArtCraft Studio</button>
-        <button class="sec" onclick="quickAction('Universal Web-to-Knowledge Absorb')">Web Absorb</button>
-        <button class="sec" onclick="quickAction('Run SQLite WAL Backup to D Drive')">Backup &amp; Drill</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: KNOWLEDGE / RAG & RELAY -->
-  <section class="panel" id="tab-rag">
-    <div class="card">
-      <h2>Knowledge, Downloads &amp; Relay</h2>
-      <p style="font-size:13px;color:var(--muted);margin:0 0 10px;">
-        Multi-Network Transport: Home LAN &rarr; Encrypted 4G/5G Cellular Relay &rarr; Local Offline Cache.
-      </p>
-      <div class="grid2">
-        <button onclick="quickAction('Search 5-Course GameDev RAG')">GameDev RAG</button>
-        <button class="sec" onclick="quickAction('List D Drive Offload Downloads')">Downloads</button>
+        <input id="host-input" placeholder="http://192.168.0.252:4700" aria-label="Soundwave PC host address" />
+        <button class="sec" type="button" onclick="saveHost()">Save</button>
       </div>
     </div>
   </section>
 </main>
 
 <nav aria-label="Adult Mobile Navigation">
-  <button class="active" onclick="switchTab('home', this)">Stage &amp; Chat</button>
-  <button onclick="switchTab('studio', this)">4K Studio</button>
-  <button onclick="switchTab('armory', this)">Pipelines</button>
-  <button onclick="switchTab('rag', this)">Knowledge</button>
+  <div class="nav-inner">
+    <button class="active" type="button" data-tab="studio" onclick="switchTab('studio', this)">Studio &amp; Chat</button>
+    <button type="button" data-tab="setup" onclick="switchTab('setup', this)">Phone Setup</button>
+  </div>
 </nav>
 
 <script>
   const PROFILE_TYPE = "adult";
   const KIDS_SAFE_MODE = false;
+
+  // Keep viewport perfectly sized and centered on phones, tablets, foldables, and laptops
+  (function syncScreenFit() {
+    function apply() {
+      const vv = window.visualViewport;
+      const h = Math.max(360, Math.round(vv ? vv.height : window.innerHeight));
+      document.documentElement.style.setProperty("--app-h", h + "px");
+      if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+    }
+    apply();
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", () => setTimeout(apply, 120));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", apply);
+  })();
+
   function getEngineBase() {
-    if (window.SOUNDWAVE_RELAY_URL) return window.SOUNDWAVE_RELAY_URL;
+    if (window.SOUNDWAVE_RELAY_URL) return window.SOUNDWAVE_RELAY_URL.replace(/\/$/, "");
     if (location.protocol.startsWith("http")) return location.origin;
     try {
       const saved = localStorage.getItem("sw_host");
@@ -145,6 +578,16 @@
     } catch (_e) {}
     return "http://192.168.0.252:4700";
   }
+
+  function saveHost() {
+    const val = (document.getElementById("host-input").value || "").trim().replace(/\/$/, "");
+    if (!val) return;
+    try { localStorage.setItem("sw_host", val); } catch (_e) {}
+    document.getElementById("engine-label").textContent = val;
+    appendMsg("sw", "Saved PC host address: " + val);
+    loadVoices();
+  }
+
   async function swFetch(path, opts, ms) {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), ms || 8000);
@@ -152,16 +595,95 @@
       return await fetch(getEngineBase() + path, Object.assign({ signal: c.signal, cache: "no-store" }, opts || {}));
     } finally { clearTimeout(t); }
   }
+
   function setStep(txt) {
     const p = document.getElementById("live-step-pill");
     if (p) p.textContent = txt;
   }
+
   function switchTab(id, btn) {
-    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
     document.getElementById("tab-" + id).classList.add("active");
-    btn.classList.add("active");
+    if (btn) btn.classList.add("active");
   }
+
+  function setStudioMode(mode, btn) {
+    document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".studio-section").forEach((s) => s.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    const sec = document.getElementById("sec-" + mode);
+    if (sec) sec.classList.add("active");
+
+    const title = document.getElementById("vp-title");
+    const cap = document.getElementById("vp-caption");
+    if (title && cap) {
+      if (mode === "video") {
+        title.textContent = "4K VIDEO PREVIEW";
+        cap.textContent = "Ready — describe a 4K scene below or tap Show Latest 4K.";
+      } else if (mode === "3d") {
+        title.textContent = "3D MODEL PREVIEW";
+        cap.textContent = "Ready — build a 3D model or tap Show Latest 3D to inspect it right here.";
+      } else if (mode === "voice") {
+        title.textContent = "VOICE PREVIEW";
+        cap.textContent = "Pick any local Kokoro voice below and tap Preview Voice.";
+      } else {
+        title.textContent = "SOUND & MUSIC MAKER";
+        cap.textContent = "Describe sound effects, weather foley, or music loops and preview them live.";
+      }
+    }
+  }
+
+  function renderViewportPlaceholder(heading, caption) {
+    const vp = document.getElementById("asset-viewport");
+    vp.innerHTML = "";
+    const t = document.createElement("div");
+    t.className = "vp-title";
+    t.id = "vp-title";
+    t.textContent = heading;
+    const c = document.createElement("div");
+    c.className = "vp-caption";
+    c.id = "vp-caption";
+    c.textContent = caption;
+    vp.appendChild(t);
+    vp.appendChild(c);
+  }
+
+  function renderMediaInViewport(url, label) {
+    const fullUrl = /^https?:\/\//i.test(url) ? url : (getEngineBase() + (url.startsWith("/") ? url : "/" + url));
+    const vp = document.getElementById("asset-viewport");
+    vp.innerHTML = "";
+    const lower = fullUrl.toLowerCase();
+    if (lower.endsWith(".mp4") || lower.endsWith(".webm")) {
+      const v = document.createElement("video");
+      v.src = fullUrl;
+      v.controls = true;
+      v.playsInline = true;
+      vp.appendChild(v);
+    } else if (lower.endsWith(".glb") || lower.endsWith(".gltf")) {
+      const mv = document.createElement("model-viewer");
+      mv.src = fullUrl;
+      mv.setAttribute("camera-controls", "");
+      mv.setAttribute("auto-rotate", "");
+      mv.setAttribute("shadow-intensity", "1");
+      vp.appendChild(mv);
+    } else if (lower.endsWith(".wav") || lower.endsWith(".mp3") || lower.endsWith(".ogg")) {
+      const a = document.createElement("audio");
+      a.src = fullUrl;
+      a.controls = true;
+      vp.appendChild(a);
+    } else {
+      const img = document.createElement("img");
+      img.src = fullUrl;
+      img.alt = label || "Studio preview";
+      vp.appendChild(img);
+    }
+    const cap = document.createElement("div");
+    cap.className = "vp-caption";
+    cap.textContent = label || fullUrl;
+    vp.appendChild(cap);
+  }
+
   function appendMsg(cls, txt) {
     const log = document.getElementById("chat-log");
     const d = document.createElement("div");
@@ -170,34 +692,102 @@
     log.appendChild(d);
     log.scrollTop = log.scrollHeight;
   }
+
   function previewAsset(label) {
-    document.getElementById("vp-caption").textContent = "Requesting from Soundwave: " + label;
+    renderViewportPlaceholder(label.toUpperCase(), "Loading from Soundwave...");
     quickAction("Show the latest " + label);
   }
-  async function runVoice() {
+
+  function create4KScene() {
+    const p = (document.getElementById("video-prompt").value || "").trim() || "cinematic 4K rain city street with reflections";
+    renderViewportPlaceholder("CREATING 4K VIDEO", p);
+    quickAction("Create a 4K video preview: " + p);
+  }
+
+  function create3DModel() {
+    const p = (document.getElementById("model-prompt").value || "").trim() || "stylized sci-fi drone with PBR materials";
+    renderViewportPlaceholder("BUILDING 3D MODEL", p);
+    quickAction("Build a 3D GLB model preview: " + p);
+  }
+
+  function checkQuality() {
+    quickAction("Run visual quality check on the latest studio asset");
+  }
+
+  function createSound() {
+    const p = (document.getElementById("sound-prompt").value || "").trim() || "warm ambient synth pad loop";
+    quickSound(p);
+  }
+
+  function quickSound(promptText) {
+    renderViewportPlaceholder("CREATING SOUND", promptText);
+    quickAction("Create a stereo audio sound file: " + promptText);
+  }
+
+  async function loadVoices() {
+    const sel = document.getElementById("voice-select");
+    const st = document.getElementById("voice-status");
     try {
-      const r = await swFetch("/v1/audio/voices", {}, 6000);
+      const r = await swFetch("/v1/audio/voices", {}, 5000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json();
       const list = d.kokoro_voices || d.voices || d.data || [];
-      appendMsg("sw", "Voice engine online: " + (Array.isArray(list) ? list.length : 0) + " local Kokoro voices.");
-    } catch (e) {
-      appendMsg("sw", "Voice engine unreachable: " + e.message);
+      if (Array.isArray(list) && list.length > 0) {
+        st.textContent = list.length + " local Kokoro voices ready (100% offline).";
+        sel.innerHTML = "";
+        list.slice(0, 54).forEach((v) => {
+          const id = typeof v === "string" ? v : (v.id || v.name || "af_heart");
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = id;
+          sel.appendChild(opt);
+        });
+      }
+    } catch (_e) {
+      st.textContent = "Voice engine offline — will sync automatically when on Wi-Fi.";
     }
   }
+
+  async function testVoice() {
+    const voice = document.getElementById("voice-select").value || "af_heart";
+    const line = (document.getElementById("voice-text").value || "").trim() || "Soundwave voice preview ready.";
+    const player = document.getElementById("voice-player");
+    const st = document.getElementById("voice-status");
+    st.textContent = "Generating voice preview (" + voice + ")...";
+    try {
+      const r = await swFetch("/v1/audio/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: line, voice })
+      }, 15000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob();
+      if (!blob || blob.size === 0) throw new Error("empty audio");
+      const url = URL.createObjectURL(blob);
+      player.src = url;
+      player.style.display = "block";
+      player.play().catch(() => {});
+      st.textContent = "Playing voice preview: " + voice;
+    } catch (e) {
+      st.textContent = "Voice preview unreachable: " + e.message;
+    }
+  }
+
   function openAndroidApp(appName) {
     if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === "function") {
       window.SoundwaveDevice.openApp(appName, "");
-      appendMsg("sw", "Opened native Android target: " + appName);
+      appendMsg("sw", "Opened native Android setting: " + appName);
     } else {
-      appendMsg("sw", "Native Android bridge activates inside the installed Soundwave Adult APK (" + appName + ").");
+      appendMsg("sw", "Native Android controls activate inside the installed Soundwave Adult APK (" + appName + ").");
     }
   }
+
   function quickAction(label) {
-    switchTab("home", document.querySelector("nav button"));
+    switchTab("studio", document.querySelector("nav button[data-tab='studio']"));
     document.getElementById("chat-in").value = label;
     sendCmd();
   }
+
   async function sendCmd() {
     const inp = document.getElementById("chat-in");
     const text = (inp.value || "").trim();
@@ -207,7 +797,11 @@
     const hdr = { "Content-Type": "application/json", "X-Soundwave-Profile": PROFILE_TYPE, "X-Soundwave-User": "adult" };
     setStep("WORKING");
     try {
-      const r = await swFetch("/api/chat/async", { method: "POST", headers: hdr, body: JSON.stringify({ text, profile: PROFILE_TYPE, source: "mobile_adult" }) }, 8000);
+      const r = await swFetch("/api/chat/async", {
+        method: "POST",
+        headers: hdr,
+        body: JSON.stringify({ text, profile: PROFILE_TYPE, source: "mobile_adult" })
+      }, 8000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const job = await r.json();
       if (!job.ok || !job.job_id) throw new Error("job rejected");
@@ -217,8 +811,11 @@
         const s = await swFetch("/api/chat/job/" + encodeURIComponent(job.job_id), {}, 8000);
         const d = await s.json();
         if (d.status === "done") {
-          const reply = d.result && (d.result.reply || d.result.response);
-          appendMsg("sw", reply || "Soundwave returned no reply text.");
+          const resObj = d.result || {};
+          const reply = resObj.reply || resObj.response;
+          appendMsg("sw", reply || "Soundwave completed your request.");
+          const mediaUrl = resObj.preview_url || resObj.media_url || resObj.asset_url;
+          if (mediaUrl) renderMediaInViewport(mediaUrl, resObj.filename || "Latest Preview");
           setStep("IDLE");
           return;
         }
@@ -231,6 +828,55 @@
       setStep("OFFLINE");
     }
   }
+
+  document.getElementById("chat-in").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendCmd();
+    }
+  });
+
+  document.getElementById("host-input").value = getEngineBase();
+  document.getElementById("engine-label").textContent = getEngineBase().replace(/^https?:\/\//, "");
+  loadVoices();
+
+  // Hands-free race-free auto-update watcher (reloads cleanly only after new build_id is ready & idle)
+  (function initAutoUpdateWatcher() {
+    let prevBuildId = null;
+    let updating = false;
+    function showUpdateToast(msg) {
+      let el = document.getElementById("sw-update-toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "sw-update-toast";
+        el.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#0e1629;color:#38bdf8;border:1px solid rgba(56,189,248,.55);padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);";
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+    }
+    async function checkUpdate() {
+      if (updating) return;
+      const pill = document.getElementById("live-step-pill");
+      const busy = pill && /^WORKING/i.test(pill.textContent || "");
+      try {
+        const r = await swFetch("/api/system/update-status", {}, 5000);
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!d || !d.build_id) return;
+        if (!prevBuildId) {
+          prevBuildId = d.build_id;
+          return;
+        }
+        if (d.build_id !== prevBuildId && d.update_available === false && !busy) {
+          updating = true;
+          showUpdateToast("Updating Soundwave to latest build...");
+          setTimeout(() => window.location.reload(), 650);
+        }
+      } catch (_e) {}
+    }
+    checkUpdate();
+    setInterval(checkUpdate, 10000);
+  })();
 </script>
 </body>
 </html>

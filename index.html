@@ -125,7 +125,7 @@
 })();
 </script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#03050c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -134,7 +134,7 @@
   <link rel="icon" href="/decepticon-logo.png" />
   <link rel="apple-touch-icon" href="/decepticon-logo.png" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script type="module" src="vendor/model-viewer.min.js"></script>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <title>SOUNDWAVE — Mobile &amp; TV Core</title>
   <style>
     @font-face { font-family: "OpenDyslexic"; src: url("./fonts/OpenDyslexic-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
@@ -156,6 +156,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     button, a, select, input { touch-action: manipulation; }
+    input, select, textarea { font-size: max(16px, 1rem); }
     button, .core-wrap, header { user-select: none; -webkit-user-select: none; }
     .feed, .media-body, #replyToast { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     html, body {
@@ -182,7 +183,7 @@
 
     /* Ultra-Clean 3-Row Full-Bleed Dynamic Layout: Locked to Real visualViewport on Every Phone, Foldable, Tablet, Chromebook, or Laptop */
     .app {
-      position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 2;
+      position: fixed; top: 0; left: 0; right: 0; margin: 0 auto; z-index: 2;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
@@ -978,14 +979,20 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
     (function initDynamicScreenFit() {
       function syncViewport() {
         const vv = window.visualViewport;
-        const h = Math.max(320, Math.round(vv ? vv.height : window.innerHeight));
-        const w = Math.max(280, Math.round(vv ? vv.width : window.innerWidth));
+        const scale = (vv && vv.scale) ? vv.scale : 1;
+        const rawH = vv ? (scale > 1.01 ? vv.height * scale : vv.height) : window.innerHeight;
+        const h = Math.max(320, Math.round(rawH));
+        const w = Math.max(280, Math.round(window.innerWidth || (vv ? vv.width * scale : 360)));
         document.documentElement.style.setProperty('--app-h', h + 'px');
         document.documentElement.style.setProperty('--app-w', w + 'px');
+        if (window.scrollX !== 0 || window.scrollY !== 0) {
+          window.scrollTo(0, 0);
+        }
       }
       syncViewport();
       window.addEventListener('resize', syncViewport);
       window.addEventListener('orientationchange', () => setTimeout(syncViewport, 120));
+      window.addEventListener('focusout', () => setTimeout(syncViewport, 80));
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewport);
         window.visualViewport.addEventListener('scroll', syncViewport);
@@ -1264,7 +1271,7 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
     const params = new URLSearchParams(location.search);
     const isCapacitor = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port);
     const isHostedOnPc = !location.hostname.endsWith('github.io') && !isCapacitor;
-    const DEFAULT_HTTPS_TUNNEL = 'http://192.168.0.252:4700';
+    const DEFAULT_HTTPS_TUNNEL = 'https://accommodation-roads-configure-plates.trycloudflare.com';
     let savedHost = localStorage.getItem('sw_api_base') || '';
     // Automatically clear stale HTTP LAN host on HTTPS page so Mixed-Content warning NEVER blocks the phone!
     if (location.protocol === 'https:' && /^http:\/\//i.test(savedHost)) {
@@ -4512,7 +4519,7 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
 </script>
 
 
-<div id="sw-ota-drop-bar" style="display:none;position:fixed;left:12px;right:12px;bottom:76px;z-index:9999;background:linear-gradient(135deg,#111827,#1e1b4b);border:1px solid #f5c542;border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.65);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;">
+<div id="sw-ota-drop-bar" style="display:none;position:fixed;left:12px;right:12px;bottom:76px;z-index:35;background:linear-gradient(135deg,#111827,#1e1b4b);border:1px solid #f5c542;border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.65);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
     <div>
       <div style="font-size:11px;font-weight:800;color:#f5c542;letter-spacing:0.08em;text-transform:uppercase;">Ready To Install On This Phone</div>
@@ -4562,6 +4569,46 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
       }
     }
   });
+})();
+</script>
+<script>
+// Hands-free race-free auto-update watcher for Soundwave-Junior PWA/APK
+(function initJuniorAutoUpdate() {
+  if (window.location.search.includes("offline=1")) return;
+  let prevBuildId = null;
+  let updating = false;
+  function getBase() {
+    if (window.SOUNDWAVE_RELAY_URL) return String(window.SOUNDWAVE_RELAY_URL).replace(/\/$/, "");
+    if (location.protocol.startsWith("http")) return location.origin;
+    try {
+      const saved = localStorage.getItem("sw_host");
+      if (saved) return saved.replace(/\/$/, "");
+    } catch (_e) {}
+    return "http://192.168.0.252:4700";
+  }
+  function checkUpdate() {
+    if (updating) return;
+    fetch(getBase() + "/api/system/update-status", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.build_id) return;
+        if (!prevBuildId) {
+          prevBuildId = d.build_id;
+          return;
+        }
+        if (d.build_id !== prevBuildId && d.update_available === false) {
+          updating = true;
+          const el = document.createElement("div");
+          el.textContent = "Updating Soundwave...";
+          el.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#0e1629;color:#38bdf8;border:1px solid rgba(56,189,248,.55);padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);";
+          document.body.appendChild(el);
+          setTimeout(function () { window.location.reload(); }, 650);
+        }
+      })
+      .catch(function () {});
+  }
+  checkUpdate();
+  setInterval(checkUpdate, 10000);
 })();
 </script>
 </body>
