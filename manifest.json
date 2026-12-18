@@ -1,11 +1,19 @@
 {
   "name": "Soundwave Junior",
   "short_name": "Soundwave",
+  "version": "2.3.0",
   "description": "Self-hosted local AI companion across phones, tablets, Chromebooks, and laptops.",
   "start_url": "/mobile",
   "display": "standalone",
   "background_color": "#020617",
   "theme_color": "#0ea5e9",
   "orientation": "any",
-  "icons": []
+  "icons": [
+    {
+      "src": "decepticon-logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

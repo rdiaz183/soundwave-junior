@@ -2,6 +2,8 @@ node_modules/
 android/
 www/
 dist/
+__pycache__/
+*.py[cod]
 *.apk
 *.exe
 *.zip

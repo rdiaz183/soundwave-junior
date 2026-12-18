@@ -315,6 +315,11 @@
             <button class="btn-primary" id="btn-create-3d" type="button" style="font-size:12.5px;padding:0 8px;">3D Model</button>
             <button class="btn-purple" id="btn-create-sound" type="button" style="font-size:12.5px;padding:0 8px;">Make Sound</button>
             <button class="btn-accent" id="btn-create-story" type="button" style="font-size:12.5px;padding:0 8px;">Write Story</button>
+            <button class="btn-accent" id="btn-create-comic" type="button" style="font-size:12.5px;padding:0 8px;">Make Comic</button>
+            <button class="btn-accent" id="btn-create-manga" type="button" style="font-size:12.5px;padding:0 8px;">Make Manga</button>
+            <button class="btn-accent" id="btn-create-book" type="button" style="font-size:12.5px;padding:0 8px;">Write Book</button>
+            <button class="btn-accent" id="btn-create-cartoon" type="button" style="font-size:12.5px;padding:0 8px;">Make Cartoon</button>
+            <button class="btn-primary" id="btn-create-world" type="button" style="font-size:12.5px;padding:0 8px;">Build 3D World</button>
           </div>
 
           <div id="vibe-stage">
@@ -393,7 +398,13 @@
       : (function () { try { return (localStorage.getItem("sw_host") || "").replace(/\/$/, ""); } catch (_e) { return ""; } })() || "http://192.168.0.252:4700"
   );
 
+  function isOfflineMode() {
+    return window.location.search.includes("offline=1") || navigator.onLine === false;
+  }
+
   async function jfetch(path, opts, ms) {
+    if (isOfflineMode()) throw new Error("Offline mode is active");
+    if (!isKidSafeSession()) throw new Error("Kid-safe profile is required");
     const c = new AbortController();
     const t = setTimeout(function () { c.abort(); }, ms || 8000);
     try { return await fetch(API_ORIGIN + path, Object.assign({ signal: c.signal, cache: "no-store" }, opts || {})); }
@@ -424,6 +435,19 @@
   }
   applyAccountUI();
 
+  function isKidSafeSession() {
+    return document.querySelector('main[aria-label="Soundwave Junior Kid-Safe Studio"]') !== null &&
+      (!activeAccount || activeAccount.kids_safe_mode === true);
+  }
+
+  function runKidCreativeAction(prompt) {
+    if (!isKidSafeSession()) {
+      appendMsg("msg-bot", "Creative Studio needs an active Kid-Safe profile.");
+      return;
+    }
+    askJunior(prompt);
+  }
+
   function accountHeaders() {
     const h = { "Content-Type": "application/json", "X-Soundwave-Profile": "kid", "X-Soundwave-User": "child" };
     if (activeAccount && activeAccount.session_token) h["X-Soundwave-Token"] = activeAccount.session_token;
@@ -438,7 +462,7 @@
       return;
     }
     const devName = /Android/i.test(navigator.userAgent) ? "Junior Android" : "Junior Web/Desktop";
-    if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+    if (!isOfflineMode() && API_ORIGIN && isKidSafeSession()) {
       try {
         const r = await fetch(API_ORIGIN + "/api/accounts/signin", {
           method: "POST",
@@ -492,8 +516,12 @@
   async function askJunior(text) {
     const clean = String(text || "").trim();
     if (!clean) return;
+    if (!isKidSafeSession()) {
+      appendMsg("msg-bot", "Buddy actions are available only in Kid-Safe Mode.");
+      return;
+    }
     appendMsg("msg-kid", clean);
-    if (window.location.search.includes("offline=1") || !API_ORIGIN) {
+    if (isOfflineMode() || !API_ORIGIN) {
       appendMsg("msg-bot", "Soundwave Junior (Offline Buddy): Great idea! Let us create \"" + clean.slice(0, 60) + "\" together!");
       return;
     }
@@ -530,12 +558,16 @@
   }
 
   function launchVibeGame(idea) {
+    if (!isKidSafeSession()) {
+      appendMsg("msg-bot", "Mini-games are available only in Kid-Safe Mode.");
+      return;
+    }
     const label = (idea || "Star Catcher").trim();
     const st = document.getElementById("vibe-status");
     const cv = document.getElementById("vibe-canvas");
     st.textContent = "Playing Your Game: " + label + " — Tap the glowing stars! Score: 0";
     cv.style.display = "block";
-    if (!window.location.search.includes("offline=1") && API_ORIGIN && activeAccount && activeAccount.session_token) {
+    if (!isOfflineMode() && API_ORIGIN && activeAccount && activeAccount.session_token) {
       fetch(API_ORIGIN + "/api/accounts/projects", {
         method: "POST",
         headers: accountHeaders(),
@@ -557,8 +589,8 @@
       st.textContent = "Playing: " + label + " — Score: " + score + "!";
       draw();
     };
-    askJunior("Vibe code a fun playable kid-safe game: " + label);
-    if (!window.location.search.includes("offline=1")) {
+    runKidCreativeAction("Vibe code a fun playable kid-safe mini-game: " + label);
+    if (!isOfflineMode() && API_ORIGIN) {
       jfetch("/api/junior/game-anything/create", {
         method: "POST",
         headers: accountHeaders(),
@@ -578,22 +610,35 @@
   document.getElementById("btn-create-art").addEventListener("click", function () {
     const v = document.getElementById("vibe-input").value || "magical glowing robot castle";
     document.getElementById("vibe-status").textContent = "Creating picture: " + v;
-    askJunior("Create a colorful kid-safe picture of " + v);
+    runKidCreativeAction("Create a colorful kid-safe picture of " + v);
   });
   document.getElementById("btn-create-3d").addEventListener("click", function () {
     const v = document.getElementById("vibe-input").value || "friendly space explorer mech";
     document.getElementById("vibe-status").textContent = "Building 3D model: " + v;
-    askJunior("Create a 3D model scene of " + v);
+    runKidCreativeAction("Create a kid-safe 3D model scene of " + v);
   });
   document.getElementById("btn-create-sound").addEventListener("click", function () {
     const v = document.getElementById("vibe-input").value || "happy twinkling space chimes";
     document.getElementById("vibe-status").textContent = "Making fun sound: " + v;
-    askJunior("Create a kid-safe fun sound effect: " + v);
+    runKidCreativeAction("Create a kid-safe fun sound effect: " + v);
   });
   document.getElementById("btn-create-story").addEventListener("click", function () {
     const v = document.getElementById("vibe-input").value || "a brave little inventor";
     document.getElementById("vibe-status").textContent = "Writing adventure story: " + v;
-    askJunior("Write a fun creative story about " + v);
+    runKidCreativeAction("Write a fun kid-safe creative story about " + v);
+  });
+  [
+    { id: "btn-create-comic", label: "Creating comic", prompt: "Create a cheerful kid-safe comic" },
+    { id: "btn-create-manga", label: "Creating manga", prompt: "Create a cheerful kid-safe manga" },
+    { id: "btn-create-book", label: "Writing book", prompt: "Write a kid-safe illustrated chapter book" },
+    { id: "btn-create-cartoon", label: "Creating cartoon", prompt: "Create a kid-safe cartoon concept" },
+    { id: "btn-create-world", label: "Building 3D world", prompt: "Build a colorful kid-safe 3D world" }
+  ].forEach(function (action) {
+    document.getElementById(action.id).addEventListener("click", function () {
+      const idea = document.getElementById("vibe-input").value || "a friendly robot exploring a star garden";
+      document.getElementById("vibe-status").textContent = action.label + ": " + idea;
+      runKidCreativeAction(action.prompt + " about " + idea);
+    });
   });
 
   TILES.forEach(function (t, i) {
@@ -625,7 +670,12 @@
   });
 
   document.getElementById("btn-voice-hi").addEventListener("click", function () {
+    if (!isKidSafeSession()) {
+      appendMsg("msg-bot", "Voice Buddy is available only in Kid-Safe Mode.");
+      return;
+    }
     appendMsg("msg-bot", "Voice Buddy (" + voiceSel.value + "): Hi there! Let us explore something awesome today!");
+    if (isOfflineMode() || !API_ORIGIN) return;
     jfetch("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: "Hi there! Let us explore something awesome today!", voice: voiceSel.value }) }, 15000)
       .then(function (r) { return r.ok ? r.blob() : null; })
       .then(function (b) { if (b && b.size > 0) new Audio(URL.createObjectURL(b)).play().catch(function () {}); })
@@ -642,7 +692,7 @@
     });
   });
 
-  if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+  if (!isOfflineMode() && API_ORIGIN && isKidSafeSession()) {
     fetch(API_ORIGIN + "/v1/audio/voices")
       .then(function (r) { return r.json(); })
       .then(function (d) {
@@ -662,7 +712,7 @@
       .catch(function () {});
   }
   // Hands-free race-free auto-update watcher (waits until new build_id is live before reloading)
-  if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+  if (!isOfflineMode() && API_ORIGIN && isKidSafeSession()) {
     (function initAutoUpdateWatcher() {
       let prevBuildId = null;
       let updating = false;

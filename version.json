@@ -1,6 +1,7 @@
 {
   "app": "Soundwave Mobile Dual-Edition Suite",
   "version": "2.3.0",
+  "appVersionCode": 230,
   "auto_update": true,
   "host_repo": "https://github.com/rdiaz183/sound-waver",
   "mobile_repo": "https://github.com/rdiaz183/soundwave-junior",

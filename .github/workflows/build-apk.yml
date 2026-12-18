@@ -1,0 +1,88 @@
+name: Build Standalone Android APK (Soundwave Junior)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Stage web assets into www/
+        run: |
+          mkdir -p www
+          cp index.html adult-dashboard.html junior-dashboard.html manifest.json sw.js version.json decepticon-logo.png game-anything-widget.js www/
+          cp -R fonts vendor www/
+          if [ -f model-viewer.min.js ]; then cp model-viewer.min.js www/; fi
+          cp capacitor.config.kids.json capacitor.config.json
+      - name: Install Capacitor & Generate Native Android Project
+        run: |
+          npm ci
+          npx cap add android
+          npx cap sync android
+      - name: Enable LAN Cleartext HTTP & Phone Microphone Permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
+          root = ET.parse(manifest_path).getroot()
+          application = root.find("application")
+          if application is None:
+              raise RuntimeError("Android manifest has no application element")
+          application.set(f"{{{android_ns}}}usesCleartextTraffic", "true")
+          existing = {
+              item.get(f"{{{android_ns}}}name")
+              for item in root.findall("uses-permission")
+          }
+          for name in (
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+          ):
+              if name not in existing:
+                  permission = ET.Element("uses-permission")
+                  permission.set(f"{{{android_ns}}}name", name)
+                  root.insert(list(root).index(application), permission)
+          ET.ElementTree(root).write(manifest_path, encoding="utf-8", xml_declaration=True)
+          PY
+      - name: Apply Decepticon Launcher Icon
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = Path("android/app/src/main/res") / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copy2("decepticon-logo.png", folder / name)
+          PY
+      - name: Build Standalone Soundwave-Junior-Android.apk
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Junior-Android.apk
+      - name: Publish Direct Download Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Soundwave Junior Android v2.3.0
+          body: "Soundwave Junior v2.3.0 standalone Android APK. Adult and Kids dashboards are bundled; the Kids app remains kid-safe and both editions connect to the configured home-PC relay."
+          files: Soundwave-Junior-Android.apk
+          make_latest: true
