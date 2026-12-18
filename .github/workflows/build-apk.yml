@@ -1,0 +1,119 @@
+name: Build Dual-Edition Android APKs
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [ adult, kids ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Stage local web assets into www/
+        run: |
+          mkdir -p www/fonts www/vendor
+          cp index.html adult-dashboard.html junior-dashboard.html manifest.json sw.js version.json decepticon-logo.png game-anything-widget.js www/
+          cp -R fonts/. www/fonts/
+          cp -R vendor/. www/vendor/
+          if [ -f model-viewer.min.js ]; then cp model-viewer.min.js www/; fi
+      - name: Select edition and generate native Android project
+        run: |
+          cp "capacitor.config.${{ matrix.edition }}.json" capacitor.config.json
+          npm ci
+          npx cap add android
+          npx cap sync android
+      - name: Enable LAN cleartext and microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          android = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", android[1:-1])
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          application = root.find("application")
+          if application is None:
+              raise RuntimeError("Android manifest has no application element")
+          application.set(android + "usesCleartextTraffic", "true")
+          required = ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS")
+          existing = {
+              element.get(android + "name")
+              for element in root.findall("uses-permission")
+          }
+          for permission in required:
+              name = "android.permission." + permission
+              if name not in existing:
+                  permission_element = ET.Element("uses-permission", {android + "name": name})
+                  root.insert(list(root).index(application), permission_element)
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          PY
+      - name: Apply Decepticon launcher icons
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          source = Path("decepticon-logo.png")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              target = Path("android/app/src/main/res") / ("mipmap-" + density)
+              target.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copyfile(source, target / name)
+          PY
+      - name: Build edition APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          if [ "${{ matrix.edition }}" = "adult" ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Adult-Android.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Junior-Android.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.edition }}
+          path: Soundwave-*-Android.apk
+          if-no-files-found: error
+
+  publish-release:
+    if: github.ref == 'refs/heads/main'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apk-*
+          path: release-artifacts
+          merge-multiple: true
+      - name: Publish latest-apk release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Soundwave Dual Edition (v2.3.0)
+          body: "Version 2.3.0 Android builds for the separate Adult and Kids editions. The apps connect to the home-PC Soundwave host on the local network."
+          files: |
+            release-artifacts/Soundwave-Adult-Android.apk
+            release-artifacts/Soundwave-Junior-Android.apk
+          make_latest: true

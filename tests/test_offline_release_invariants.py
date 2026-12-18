@@ -1,0 +1,138 @@
+import json
+import re
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_json(name):
+    return json.loads((ROOT / name).read_text(encoding="utf-8-sig"))
+
+
+def test_adult_and_kids_editions_remain_separate():
+    versions = read_json("version.json")
+    adult = read_json("capacitor.config.adult.json")
+    kids = read_json("capacitor.config.kids.json")
+
+    assert adult["appId"] == "com.soundwave.adult"
+    assert kids["appId"] == "com.soundwave.junior"
+    assert versions["default_kids_safe_mode"] is False
+    assert versions["editions"]["adult"]["package_id"] == adult["appId"]
+    assert versions["editions"]["adult"]["entry_html"] == "adult-dashboard.html"
+    assert versions["editions"]["adult"]["kids_safe_mode"] is False
+    assert versions["editions"]["kids"]["package_id"] == kids["appId"]
+    assert versions["editions"]["kids"]["entry_html"] == "junior-dashboard.html"
+    assert versions["editions"]["kids"]["kids_safe_mode"] is True
+    assert (ROOT / "adult-dashboard.html").is_file()
+    assert (ROOT / "junior-dashboard.html").is_file()
+    assert adult != kids
+
+
+def test_release_versions_are_consistent():
+    version = read_json("version.json")["version"]
+    twa = read_json("twa-manifest.json")
+    manifest = read_json("manifest.json")
+    package = read_json("package.json")
+    lock = read_json("package-lock.json")
+
+    assert version == "2.3.0"
+    assert twa["appVersionName"] == version
+    assert twa["appVersionCode"] == 230
+    assert manifest["version"] == version
+    assert package["version"] == version
+    assert lock["version"] == version
+    assert lock["packages"][""]["version"] == version
+    assert "v2.3.0" in (ROOT / "sw.js").read_text(encoding="utf-8")
+
+
+def test_release_workflows_match_and_stage_existing_local_assets():
+    workflow = (ROOT / ".github" / "workflows" / "build-apk.yml").read_text(encoding="utf-8")
+    ci_workflow = (ROOT / "ci" / "build-apk.yml").read_text(encoding="utf-8")
+    assert workflow == ci_workflow
+
+    required_assets = (
+        "index.html",
+        "adult-dashboard.html",
+        "junior-dashboard.html",
+        "manifest.json",
+        "sw.js",
+        "version.json",
+        "decepticon-logo.png",
+        "game-anything-widget.js",
+        "fonts",
+        "vendor",
+        "vendor/model-viewer.min.js",
+        "capacitor.config.adult.json",
+        "capacitor.config.kids.json",
+    )
+    for asset in required_assets:
+        assert (ROOT / asset).exists(), f"Missing local release asset: {asset}"
+    for filename in required_assets[:8]:
+        assert filename in workflow
+    assert "cp -R fonts/. www/fonts/" in workflow
+    assert "cp -R vendor/. www/vendor/" in workflow
+    assert "if [ -f model-viewer.min.js ]" in workflow
+    assert "android:usesCleartextTraffic" in workflow or "usesCleartextTraffic" in workflow
+    assert "RECORD_AUDIO" in workflow
+    assert "MODIFY_AUDIO_SETTINGS" in workflow
+    assert "Soundwave-Junior-Android.apk" in workflow
+    assert "assembleDebug" in workflow
+    assert "latest-apk" in workflow
+    assert "v2.3.0" in workflow
+
+
+def test_service_worker_never_falls_back_to_cached_route_html():
+    source = (ROOT / "sw.js").read_text(encoding="utf-8")
+    for route in ("/mobile", "/adult", "/kids"):
+        assert route in source
+    assert "fetch(e.request, { cache: 'no-store' }).catch" in source
+    assert "caches.match(e.request)" in source
+    route_guard = source.split("freshDocumentPaths", 1)[1].split("e.respondWith(", 1)[1].split("return;", 1)[0]
+    assert "caches.match" not in route_guard
+
+
+def test_kids_studio_is_kid_profile_only_and_offline_guarded():
+    source = (ROOT / "junior-dashboard.html").read_text(encoding="utf-8")
+    for action in ("comic", "manga", "book", "cartoon"):
+        assert f'data-studio-action="{action}"' in source
+    assert "const STUDIO_ACTIONS" in source
+    assert '"X-Soundwave-Profile": "kid"' in source
+    assert '"X-Soundwave-Kids-Safe-Mode": "true"' in source
+    assert "function isOfflineMode()" in source
+    assert "navigator.onLine === false" in source
+    assert "function isHomeHost(host)" in source
+    assert "if (!isKidSafeMode())" in source
+    assert "playUrl.origin !== API_ORIGIN" in source
+
+
+def test_edition_dashboards_and_offline_runtime_have_no_embedded_cloud_sdk_or_credential():
+    runtime_files = (
+        "junior-dashboard.html",
+        "adult-dashboard.html",
+        "electron-main.js",
+        "sw.js",
+    )
+    cloud_markers = (
+        "accounts.google.com",
+        "googleapis.com",
+        "firebaseio.com",
+        "trycloudflare.com",
+        "api.openai.com",
+        "api.anthropic.com",
+    )
+    secret_patterns = (
+        re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+        re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
+        re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"),
+        re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
+        re.compile(r"\bBearer\s+[A-Za-z0-9._~-]{20,}\b", re.IGNORECASE),
+    )
+
+    for filename in runtime_files:
+        source = (ROOT / filename).read_text(encoding="utf-8-sig")
+        lowered = source.lower()
+        for marker in cloud_markers:
+            assert marker not in lowered, f"{filename} contains a cloud service reference: {marker}"
+        for pattern in secret_patterns:
+            assert not pattern.search(source), f"{filename} contains a credential-like literal"

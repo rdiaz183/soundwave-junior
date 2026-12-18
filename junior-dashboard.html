@@ -302,7 +302,7 @@
         <section class="card" id="create-studio-panel" aria-label="Unified Kid-Safe Studio">
           <div>
             <h2 class="card-title">Kid-Safe Studio</h2>
-            <p class="card-sub">Make 4K previews, 3D models, pictures, sounds, stories &amp; games in one place!</p>
+            <p class="card-sub">Create kid-safe comics, manga, books, cartoons, 3D worlds, sounds &amp; mini-games.</p>
           </div>
 
           <div class="chat-row">
@@ -312,9 +312,13 @@
 
           <div class="studio-btn-grid">
             <button class="btn-primary" id="btn-create-art" type="button" style="font-size:12.5px;padding:0 8px;">Make Picture</button>
-            <button class="btn-primary" id="btn-create-3d" type="button" style="font-size:12.5px;padding:0 8px;">3D Model</button>
+            <button class="btn-primary" id="btn-create-3d" type="button" style="font-size:12.5px;padding:0 8px;">3D World</button>
             <button class="btn-purple" id="btn-create-sound" type="button" style="font-size:12.5px;padding:0 8px;">Make Sound</button>
             <button class="btn-accent" id="btn-create-story" type="button" style="font-size:12.5px;padding:0 8px;">Write Story</button>
+            <button class="btn-purple" id="btn-create-comic" data-studio-action="comic" type="button" style="font-size:12.5px;padding:0 8px;">Make Comic</button>
+            <button class="btn-primary" id="btn-create-manga" data-studio-action="manga" type="button" style="font-size:12.5px;padding:0 8px;">Make Manga</button>
+            <button class="btn-accent" id="btn-create-book" data-studio-action="book" type="button" style="font-size:12.5px;padding:0 8px;">Make Book</button>
+            <button class="btn-primary" id="btn-create-cartoon" data-studio-action="cartoon" type="button" style="font-size:12.5px;padding:0 8px;">Make Cartoon</button>
           </div>
 
           <div id="vibe-stage">
@@ -387,13 +391,52 @@
     {"id": "homework", "title": "Homework Helper", "color": "#F59E0B", "prompt": "Help me practice multiplication with 3 easy step-by-step examples."}
   ];
 
-  const API_ORIGIN = window.SOUNDWAVE_RELAY_URL || (
-    (window.location.protocol === "http:" || window.location.protocol === "https:")
-      ? window.location.origin
-      : (function () { try { return (localStorage.getItem("sw_host") || "").replace(/\/$/, ""); } catch (_e) { return ""; } })() || "http://192.168.0.252:4700"
-  );
+  function isHomeHost(host) {
+    const value = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
+    if (value === "localhost" || value.endsWith(".localhost") || value.endsWith(".local")) return true;
+    if (value.indexOf(":") >= 0) return value === "::1" || value.indexOf("fc") === 0 || value.indexOf("fd") === 0 || value.indexOf("fe80:") === 0;
+    const parts = value.split(".");
+    if (parts.length !== 4 || parts.some(function (part) { return !/^\d{1,3}$/.test(part) || Number(part) > 255; })) return false;
+    const octets = parts.map(Number);
+    return octets[0] === 10 || octets[0] === 127 ||
+      (octets[0] === 192 && octets[1] === 168) ||
+      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
+      (octets[0] === 169 && octets[1] === 254) ||
+      (octets[0] === 100 && octets[1] >= 64 && octets[1] <= 127);
+  }
+
+  function resolveApiOrigin() {
+    let savedHost = "";
+    try { savedHost = localStorage.getItem("sw_host") || ""; } catch (_e) {}
+    const candidates = [
+      window.SOUNDWAVE_RELAY_URL,
+      window.location.protocol === "http:" || window.location.protocol === "https:" ? window.location.origin : "",
+      savedHost,
+      "http://192.168.0.252:4700"
+    ];
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        const url = new URL(candidate, window.location.href);
+        if ((url.protocol === "http:" || url.protocol === "https:") &&
+            !url.username && !url.password && isHomeHost(url.hostname)) return url.origin;
+      } catch (_e) {}
+    }
+    return "";
+  }
+
+  const API_ORIGIN = resolveApiOrigin();
+  function isOfflineMode() {
+    return new URLSearchParams(window.location.search).get("offline") === "1" ||
+      navigator.onLine === false || !API_ORIGIN;
+  }
+
+  function isKidSafeMode() {
+    return !activeAccount || activeAccount.kids_safe_mode === true;
+  }
 
   async function jfetch(path, opts, ms) {
+    if (isOfflineMode()) throw new Error("Offline mode is active.");
     const c = new AbortController();
     const t = setTimeout(function () { c.abort(); }, ms || 8000);
     try { return await fetch(API_ORIGIN + path, Object.assign({ signal: c.signal, cache: "no-store" }, opts || {})); }
@@ -412,7 +455,10 @@
   let activeAccount = null;
   try {
     const saved = localStorage.getItem("sw_junior_active_account");
-    if (saved) activeAccount = JSON.parse(saved);
+    if (saved) {
+      const account = JSON.parse(saved);
+      if (account && account.kids_safe_mode === true) activeAccount = account;
+    }
   } catch (_e) {}
 
   function applyAccountUI() {
@@ -425,7 +471,12 @@
   applyAccountUI();
 
   function accountHeaders() {
-    const h = { "Content-Type": "application/json", "X-Soundwave-Profile": "kid", "X-Soundwave-User": "child" };
+    const h = {
+      "Content-Type": "application/json",
+      "X-Soundwave-Profile": "kid",
+      "X-Soundwave-User": "child",
+      "X-Soundwave-Kids-Safe-Mode": "true"
+    };
     if (activeAccount && activeAccount.session_token) h["X-Soundwave-Token"] = activeAccount.session_token;
     if (activeAccount && activeAccount.email) h["X-Soundwave-Email"] = activeAccount.email;
     return h;
@@ -438,9 +489,9 @@
       return;
     }
     const devName = /Android/i.test(navigator.userAgent) ? "Junior Android" : "Junior Web/Desktop";
-    if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+    if (!isOfflineMode()) {
       try {
-        const r = await fetch(API_ORIGIN + "/api/accounts/signin", {
+        const r = await jfetch("/api/accounts/signin", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: em, device_name: devName })
@@ -490,17 +541,21 @@
   }
 
   async function askJunior(text) {
+    if (!isKidSafeMode()) {
+      appendMsg("msg-bot", "This profile is not enabled for the Kids edition.");
+      return;
+    }
     const clean = String(text || "").trim();
     if (!clean) return;
     appendMsg("msg-kid", clean);
-    if (window.location.search.includes("offline=1") || !API_ORIGIN) {
+    if (isOfflineMode()) {
       appendMsg("msg-bot", "Soundwave Junior (Offline Buddy): Great idea! Let us create \"" + clean.slice(0, 60) + "\" together!");
       return;
     }
     try {
       const hdrs = accountHeaders();
       if (activeAccount && activeAccount.session_token) {
-        fetch(API_ORIGIN + "/api/accounts/chat", {
+        jfetch("/api/accounts/chat", {
           method: "POST",
           headers: hdrs,
           body: JSON.stringify({ sender: "user", message: clean })
@@ -535,8 +590,12 @@
     const cv = document.getElementById("vibe-canvas");
     st.textContent = "Playing Your Game: " + label + " — Tap the glowing stars! Score: 0";
     cv.style.display = "block";
-    if (!window.location.search.includes("offline=1") && API_ORIGIN && activeAccount && activeAccount.session_token) {
-      fetch(API_ORIGIN + "/api/accounts/projects", {
+    if (!isKidSafeMode()) {
+      appendMsg("msg-bot", "This profile is not enabled for the Kids edition.");
+      return;
+    }
+    if (!isOfflineMode() && activeAccount && activeAccount.session_token) {
+      jfetch("/api/accounts/projects", {
         method: "POST",
         headers: accountHeaders(),
         body: JSON.stringify({ title: label, kind: "vibe_game", payload: { engine: "canvas2d", owner: activeAccount.account_id } })
@@ -558,19 +617,46 @@
       draw();
     };
     askJunior("Vibe code a fun playable kid-safe game: " + label);
-    if (!window.location.search.includes("offline=1")) {
+    if (!isOfflineMode()) {
       jfetch("/api/junior/game-anything/create", {
         method: "POST",
         headers: accountHeaders(),
         body: JSON.stringify({ topic: label, subject: "Fun", grade_level: "Kid Mode", learner_id: activeAccount ? activeAccount.account_id : "junior" })
       }, 120000).then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.play_url) {
+          let playUrl;
+          try { playUrl = new URL(d.play_url, API_ORIGIN); } catch (_e) { return; }
+          if (playUrl.origin !== API_ORIGIN) return;
           st.textContent = "Your game is ready: " + label;
-          window.open(API_ORIGIN + d.play_url, "_blank");
+          window.open(playUrl.href, "_blank", "noopener");
         }
       }).catch(function () {});
     }
   }
+
+  const STUDIO_ACTIONS = {
+    comic: { label: "comic", prompt: "Create a cheerful, kid-safe comic with a short panel-by-panel script about " },
+    manga: { label: "manga", prompt: "Create a cheerful, kid-safe manga scene with a panel-by-panel script about " },
+    book: { label: "illustrated book", prompt: "Write a short, age-appropriate illustrated book outline about " },
+    cartoon: { label: "cartoon", prompt: "Create a kid-safe cartoon concept with a short scene and dialogue about " }
+  };
+
+  function runStudioAction(kind) {
+    if (!isKidSafeMode()) {
+      appendMsg("msg-bot", "This creative action is only available to a Kids edition profile.");
+      return;
+    }
+    const action = STUDIO_ACTIONS[kind];
+    if (!action) return;
+    const idea = document.getElementById("vibe-input").value.trim() || "a friendly robot exploring a garden";
+    document.getElementById("vibe-status").textContent =
+      (isOfflineMode() ? "Offline kid-safe draft: " : "Sending to your home PC: ") + action.label + " — " + idea;
+    askJunior(action.prompt + idea);
+  }
+
+  document.querySelectorAll("[data-studio-action]").forEach(function (button) {
+    button.addEventListener("click", function () { runStudioAction(button.dataset.studioAction); });
+  });
 
   document.getElementById("btn-vibe-game").addEventListener("click", function () {
     launchVibeGame(document.getElementById("vibe-input").value);
@@ -625,6 +711,10 @@
   });
 
   document.getElementById("btn-voice-hi").addEventListener("click", function () {
+    if (!isKidSafeMode()) {
+      appendMsg("msg-bot", "Voice Buddy is only available to a Kids edition profile.");
+      return;
+    }
     appendMsg("msg-bot", "Voice Buddy (" + voiceSel.value + "): Hi there! Let us explore something awesome today!");
     jfetch("/v1/audio/speech", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: "Hi there! Let us explore something awesome today!", voice: voiceSel.value }) }, 15000)
       .then(function (r) { return r.ok ? r.blob() : null; })
@@ -642,8 +732,8 @@
     });
   });
 
-  if (!window.location.search.includes("offline=1") && API_ORIGIN) {
-    fetch(API_ORIGIN + "/v1/audio/voices")
+  if (!isOfflineMode()) {
+    jfetch("/v1/audio/voices")
       .then(function (r) { return r.json(); })
       .then(function (d) {
         const list = d.kokoro_voices || d.voices || d.data || [];
@@ -662,7 +752,7 @@
       .catch(function () {});
   }
   // Hands-free race-free auto-update watcher (waits until new build_id is live before reloading)
-  if (!window.location.search.includes("offline=1") && API_ORIGIN) {
+  if (!isOfflineMode()) {
     (function initAutoUpdateWatcher() {
       let prevBuildId = null;
       let updating = false;

@@ -1,5 +1,5 @@
 {
-  "packageId": "com.soundwaveos.junior",
+  "packageId": "com.soundwave.junior",
   "host": "soundwave.local",
   "name": "Soundwave Junior",
   "launcherName": "Soundwave",
@@ -11,8 +11,8 @@
   "backgroundColor": "#000000",
   "enableNotifications": true,
   "startUrl": "/mobile",
-  "iconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
-  "maskableIconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
+  "iconUrl": "http://192.168.0.252:4700/decepticon-logo.png",
+  "maskableIconUrl": "http://192.168.0.252:4700/decepticon-logo.png",
   "appVersionName": "2.3.0",
   "appVersionCode": 230,
   "fallbackType": "customtabs",
