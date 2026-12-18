@@ -3,9 +3,13 @@ android/
 www/
 dist/
 *.apk
+*.aab
 *.exe
 *.zip
 *.tar.gz
+android.keystore
+__pycache__/
+*.py[cod]
 
 # Gemini Mission Handoff report
 memory/GEMINI_HANDOFF.md

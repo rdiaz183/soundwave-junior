@@ -1,6 +1,7 @@
 const { app, BrowserWindow, screen, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const appVersion = require('./package.json').version;
 
 function resolveEdition() {
   const arg = process.argv.find((a) => String(a).startsWith('--edition='));
@@ -51,7 +52,7 @@ function createWindow() {
     minHeight: 540,
     center: true,
     show: false,
-    title: isAdult ? 'Soundwave Mobile — Adult Command Edition' : 'Soundwave Junior — Kid-Safe Studio',
+    title: (isAdult ? 'Soundwave Mobile — Adult Command Edition' : 'Soundwave Junior — Kid-Safe Studio') + ' (v' + appVersion + ')',
     icon: path.join(__dirname, 'decepticon-logo.png'),
     backgroundColor: '#050811',
     autoHideMenuBar: true,

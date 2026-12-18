@@ -1,6 +1,6 @@
 {
   "name": "soundwave-junior",
-  "version": "1.1.97",
+  "version": "2.3.0",
   "description": "Soundwave Mobile & Multi-Device Dual-Edition Repo (Adult Command Edition com.soundwave.adult + Kids Edition com.soundwave.junior)",
   "main": "electron-main.js",
   "scripts": {
