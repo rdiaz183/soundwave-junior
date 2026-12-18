@@ -23,7 +23,8 @@ jobs:
       - name: Stage web assets into www/
         run: |
           mkdir -p www
-          cp index.html manifest.json sw.js version.json decepticon-logo.png www/
+          cp index.html adult-dashboard.html junior-dashboard.html manifest.json sw.js version.json decepticon-logo.png www/
+          if [ -f model-viewer.min.js ]; then cp model-viewer.min.js www/; fi
       - name: Install Capacitor & Generate Native Android Project
         run: |
           npm install
@@ -57,17 +58,17 @@ jobs:
               shutil.copy('decepticon-logo.png', f'{p}/ic_launcher_round.png')
               shutil.copy('decepticon-logo.png', f'{p}/ic_launcher_foreground.png')
           "
-      - name: Build Standalone Soundwave-Junior.apk
+      - name: Build Standalone Soundwave-Junior-Android.apk
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Junior.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Junior-Android.apk
       - name: Publish Direct Download Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: Soundwave Junior Standalone Android App (.apk)
-          body: "Tap **Soundwave-Junior.apk** below on your Pixel 9 / Android phone to install the standalone native Soundwave Junior app (zero browser bar, Decepticon icon, live automatic over-the-air updates, connects to your home PC Soundwave OS from anywhere!)."
-          files: Soundwave-Junior.apk
+          name: Soundwave Junior Standalone Android App (v2.3.0 .apk)
+          body: "Tap **Soundwave-Junior-Android.apk** below on your Android phone to install the standalone native Soundwave Junior v2.3.0 app (Adult & Kids dashboards bundled, Decepticon icon, live auto-updates, connects to your home PC Soundwave OS from anywhere!)."
+          files: Soundwave-Junior-Android.apk
           make_latest: true

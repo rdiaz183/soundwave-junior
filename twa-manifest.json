@@ -13,8 +13,8 @@
   "startUrl": "/mobile",
   "iconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
   "maskableIconUrl": "https://raw.githubusercontent.com/rdiaz183/soundwave-junior/main/decepticon-logo.png",
-  "appVersionName": "1.1.0",
-  "appVersionCode": 1,
+  "appVersionName": "2.3.0",
+  "appVersionCode": 230,
   "fallbackType": "customtabs",
   "orientation": "any",
   "signingKey": {
