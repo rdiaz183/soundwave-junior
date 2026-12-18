@@ -1274,7 +1274,7 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
     const DEFAULT_HTTPS_TUNNEL = 'https://sims-genetics-cayman-pixel.trycloudflare.com';
     let savedHost = localStorage.getItem('sw_api_base') || '';
     // Automatically clear stale HTTP LAN host on HTTPS page so Mixed-Content warning NEVER blocks the phone!
-    if (location.protocol === 'https:' && /^http:\/\//i.test(savedHost)) {
+    if (location.protocol === 'https:' && !isCapacitor && /^http:\/\//i.test(savedHost)) {
       savedHost = '';
       localStorage.removeItem('sw_api_base');
     }
@@ -1566,7 +1566,7 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
       if (isHostedOnPc) return;
       const testReachable = async (base) => {
         if (!base) return false;
-        if (location.protocol === 'https:' && /^http:\/\//i.test(base)) return false;
+        if (location.protocol === 'https:' && !isCapacitor && /^http:\/\//i.test(base)) return false;
         const c = new AbortController();
         const t = setTimeout(() => c.abort(), 3200);
         try {
@@ -4027,8 +4027,8 @@ body, p, div, pre, code, input, textarea { -webkit-user-select: text !important;
           return;
         }
         if (msg) msg.textContent = d.error || 'Could not sign in.';
-      } catch {
-        if (msg) msg.textContent = 'Could not reach Home PC server yet — check connection and retry.';
+      } catch (err) {
+        if (msg) msg.textContent = 'Login error (' + (apiBase || 'no host') + '): ' + (err && err.message ? err.message : 'network error');
       }
     }
 
