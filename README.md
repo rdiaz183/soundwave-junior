@@ -1,9 +1,10 @@
-# Soundwave Junior — Direct Standalone Native App Downloads (All Devices)
+# Soundwave Junior — Adult Android + Windows
 
-**Soundwave Junior** connects your **Android phone/tablet, Windows PC, Mac, Chromebook, or Linux laptop** directly to your private Home PC **Soundwave OS** server (with zero Desktop Admin controls on client devices).
+**Soundwave Junior** provides the **Soundwave Adult Edition Android app** and the **Windows desktop app**, connecting to your private Home PC **Soundwave OS** server with zero Desktop Admin controls on client devices.
 
 > **Which repo is which?**
-> - **Soundwave Junior (`rdiaz183/soundwave-junior`, Public):** Direct standalone native client installers (`.apk`, `.exe`, `.zip`, `.tar.gz`) for every device.
+> - **Soundwave Junior (`rdiaz183/soundwave-junior`, Public):** Adult Edition Android (`com.soundwave.adult`) and the Windows desktop app.
+> - **Soundwave Kids (`rdiaz183/soundwave-kids`):** Kids Edition Android app and its kid-safe account experience.
 > - **Soundwave OS (`rdiaz183/sound-waver`, Private):** Owner-only Home PC central server running your GPUs, 3D Studio backend, local Android APK compiler, and Parent Control Center.
 
 ---
@@ -12,11 +13,13 @@
 
 | Device / OS | Direct Native Installer Download |
 |---|---|
-| **Android Phone / Tablet (`.apk`)** | **[Download `Soundwave-Junior-Android.apk`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Android.apk)** |
+| **Adult Edition Android Phone / Tablet (`.apk`)** | **[Download `Soundwave-Adult-Android.apk`](https://github.com/rdiaz183/soundwave-junior/releases/download/latest-apk/Soundwave-Adult-Android.apk)** |
 | **Windows 10 / 11 Standalone App (`.exe`)** | **[Download `Soundwave-Junior-Windows.exe`](https://github.com/rdiaz183/soundwave-junior/releases/download/latest-apk/Soundwave-Junior-Windows.exe)** (available after the Windows workflow publishes it) |
 | **macOS Standalone App (`.zip`)** | **[Download `Soundwave-Junior-Mac.zip`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Mac.zip)** |
 | **Linux / Chromebook Package (`.tar.gz`)** | **[Download `Soundwave-Junior-Linux-Chromebook.tar.gz`](https://github.com/rdiaz183/soundwave-junior/releases/latest/download/Soundwave-Junior-Linux-Chromebook.tar.gz)** |
 | **iPhone / iPad (iOS Web App)** | **[Open Soundwave Junior for iOS](https://rdiaz183.github.io/soundwave-junior/)** → Tap **Share → Add to Home Screen** |
+
+Kids Edition Android builds are published from [rdiaz183/soundwave-kids](https://github.com/rdiaz183/soundwave-kids), not this repository.
 
 ### Windows desktop
 

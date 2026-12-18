@@ -50,11 +50,10 @@ def test_release_workflows_match_and_stage_existing_local_assets():
     workflow = (ROOT / ".github" / "workflows" / "build-apk.yml").read_text(encoding="utf-8")
     ci_workflow = (ROOT / "ci" / "build-apk.yml").read_text(encoding="utf-8")
     assert workflow == ci_workflow
+    windows_workflow = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
 
     required_assets = (
-        "index.html",
         "adult-dashboard.html",
-        "junior-dashboard.html",
         "manifest.json",
         "sw.js",
         "version.json",
@@ -64,19 +63,27 @@ def test_release_workflows_match_and_stage_existing_local_assets():
         "vendor",
         "vendor/model-viewer.min.js",
         "capacitor.config.adult.json",
-        "capacitor.config.kids.json",
     )
     for asset in required_assets:
         assert (ROOT / asset).exists(), f"Missing local release asset: {asset}"
-    for filename in required_assets[:8]:
+    for filename in required_assets[:7]:
         assert filename in workflow
     assert "cp -R fonts/. www/fonts/" in workflow
     assert "cp -R vendor/. www/vendor/" in workflow
     assert "if [ -f model-viewer.min.js ]" in workflow
+    assert "cp capacitor.config.adult.json capacitor.config.json" in workflow
+    assert "cp adult-dashboard.html www/index.html" in workflow
     assert "android:usesCleartextTraffic" in workflow or "usesCleartextTraffic" in workflow
     assert "RECORD_AUDIO" in workflow
     assert "MODIFY_AUDIO_SETTINGS" in workflow
-    assert "Soundwave-Junior-Android.apk" in workflow
+    assert "Build Soundwave Adult Android APK" in workflow
+    assert "Soundwave-Adult-Android.apk" in workflow
+    assert "Soundwave-Junior-Android.apk" not in workflow
+    assert "capacitor.config.kids.json" not in workflow
+    assert "junior-dashboard.html" not in workflow
+    assert "Soundwave-Adult-Android.apk" in workflow.split("files: |", 1)[1]
+    assert "Soundwave-Junior-Android.apk" not in workflow.split("files: |", 1)[1]
+    assert "workflows: [ Build Soundwave Adult Android APK ]" in windows_workflow
     assert "assembleDebug" in workflow
     assert "latest-apk" in workflow
     assert "v2.3.0" in workflow
@@ -104,6 +111,28 @@ def test_kids_studio_is_kid_profile_only_and_offline_guarded():
     assert "function isHomeHost(host)" in source
     assert "if (!isKidSafeMode())" in source
     assert "playUrl.origin !== API_ORIGIN" in source
+
+
+def test_adult_dashboard_preserves_brand_and_voice_without_kids_prompts():
+    source = (ROOT / "adult-dashboard.html").read_text(encoding="utf-8")
+    lowered = source.lower()
+    for kids_prompt in ("show homework", "play & practice", "keywords (49)"):
+        assert kids_prompt not in lowered
+    assert "decepticon-logo.png" in source
+    assert 'id="voice-select"' in source
+    assert 'id="voice-text"' in source
+    assert "function testVoice()" in source
+
+
+def test_manual_android_bundle_script_only_builds_adult_edition():
+    script = (ROOT / "build_android_playstore.ps1").read_text(encoding="utf-8")
+    guide = (ROOT / "PLAY_STORE_GUIDE.md").read_text(encoding="utf-8")
+    assert 'PackageId = "com.soundwave.adult"' in script
+    assert 'Apk = "Soundwave-Adult-Android.apk"' in script
+    assert 'Aab = "Soundwave-Adult-Android.aab"' in script
+    assert 'PackageId = "com.soundwave.junior"' not in script
+    assert "Soundwave-Junior-Android.apk" not in guide
+    assert "rdiaz183/soundwave-kids" in guide
 
 
 def test_edition_dashboards_and_offline_runtime_have_no_embedded_cloud_sdk_or_credential():
@@ -156,6 +185,8 @@ def test_windows_release_asset_matches_installer_and_download():
     assert "node_modules/electron" not in root_lock["packages"]
     assert tools_lock["packages"]["node_modules/electron"]["version"] == package["build"]["electronVersion"]
     assert f"releases/download/latest-apk/{asset}" in readme
+    assert "runs-on: windows-latest" in workflow
+    assert "path: dist/Soundwave-Junior-Windows.exe" in workflow
     assert f"gh release upload latest-apk release-artifacts/{asset} --clobber" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
     assert asset in script

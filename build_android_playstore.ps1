@@ -1,6 +1,6 @@
 <#
-  Build separate Soundwave Adult and Kids Android bundles from the home-PC host.
-  Run after local child-account testing:
+  Build the Soundwave Adult Android bundles from the home-PC host.
+  Run after local Adult account testing:
     .\build_android_playstore.ps1 -HostDomain "192.168.0.252:4700"
 #>
 param(
@@ -64,11 +64,10 @@ try {
     $hostAuthority = $hostUri.Authority
     $logoUrl = $hostUri.GetLeftPart([System.UriPartial]::Authority) + "/decepticon-logo.png"
     $editions = @(
-        @{ Name = "Adult"; PackageId = "com.soundwave.adult"; StartUrl = "/adult"; Apk = "Soundwave-Adult-Android.apk"; Aab = "Soundwave-Adult-Android.aab" },
-        @{ Name = "Kids"; PackageId = "com.soundwave.junior"; StartUrl = "/kids"; Apk = "Soundwave-Junior-Android.apk"; Aab = "Soundwave-Junior-Android.aab" }
+        @{ Name = "Adult"; PackageId = "com.soundwave.adult"; StartUrl = "/adult"; Apk = "Soundwave-Adult-Android.apk"; Aab = "Soundwave-Adult-Android.aab" }
     )
 
-    Write-Host "Building separate Adult and Kids Android APK/AAB bundles for v$($versionInfo.version)." -ForegroundColor Cyan
+    Write-Host "Building Soundwave Adult Android APK/AAB bundles for v$($versionInfo.version)." -ForegroundColor Cyan
     foreach ($edition in $editions) {
         $editionManifest = ($baseManifest | ConvertTo-Json -Depth 10) | ConvertFrom-Json
         $editionManifest.packageId = $edition.PackageId
