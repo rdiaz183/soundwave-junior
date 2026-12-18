@@ -36,6 +36,8 @@ jobs:
       - name: Select edition and generate native Android project
         run: |
           cp "capacitor.config.${{ matrix.edition }}.json" capacitor.config.json
+          if [ "${{ matrix.edition }}" = "adult" ]; then cp adult-dashboard.html www/index.html; fi
+          if [ "${{ matrix.edition }}" = "kids" ]; then cp junior-dashboard.html www/index.html; fi
           npm ci
           npx cap add android
           npx cap sync android
