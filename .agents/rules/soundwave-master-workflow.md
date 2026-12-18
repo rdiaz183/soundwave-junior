@@ -68,3 +68,13 @@ EVERY future `memory/GEMINI_HANDOFF.md` report MUST ALWAYS include these two sec
 
 - **Rule #27 (DUAL-EDITION MOBILE REPO CLARIFICATION):** Soundwave-Junior is the Dual-Edition Mobile & Multi-Device Repository serving BOTH **Soundwave Adult Edition** (com.soundwave.adult + /adult, profile_type='adult', kids_safe_mode=False) AND **Soundwave Kids Edition** (com.soundwave.junior + /kids, profile_type='junior', kids_safe_mode=True, email-keyed multi-user isolation). NEVER treat Soundwave-Junior as kids-only and NEVER set a global kids_safe_mode=True default.
 
+---
+
+## ISOLATED PR / WORKTREE AGENT MODE (GITHUB COPILOT & REMOTE PR SANDBOXES)
+When a coding agent runs in an isolated git worktree or PR branch (such as GitHub Copilot):
+1. **Branch & PR instead of direct `main` push (Rule #21 adaptation):** Commit cleanly to the task's feature branch and open a Pull Request instead of pushing directly to `main` or reloading `:4700`.
+2. **Deferred Live Gates (Rules #17, #19, #24, #26 adaptation):** Live local port checks (`:4700`, `:3900`, `:3905`, `:11434–:11437`), live primary-checkout or cross-repo reads, Playwright crawls, GPU renders, and external writes to `C:\Users\rdiaz\Documents\Soundwave\memory\GEMINI_HANDOFF.md` or `D:\Soundwave_Offload\` are **deferred to Rafael's post-merge local PC verification** — NEVER block edits or PR creation on them.
+3. **Preflight inside isolated worktrees (Rule #26 adaptation):** Verify the hard locks directly from this file and the current worktree; do NOT block if `core/workflow_rules.py` or a sibling repo is not present in the worktree.
+4. **Required Offline Gates:** Run `python -m py_compile` / AST checks on modified `.py` files, `node -c` on modified `.js` files, unit/mocked `pytest`, and `npm run build` if `ui/src/` changed. Put a "Needs Local PC Verification" checklist in the PR description.
+5. **Unchanged Hard Locks:** Rules `#22` (Logo/Voice/`Galaxy3D.jsx`), `#23` (frozen `:11434–:11437`), `#27` (Dual-Edition Adult + Kids), Unreal Engine ONLY (no Godot), 100% local-only (zero cloud/SaaS), driver `472.12` lock, and zero secrets/tokens remain strictly enforced.
+
