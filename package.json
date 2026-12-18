@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron . --edition=adult",
     "start:adult": "electron . --edition=adult",
-    "start:kids": "electron . --edition=kids"
+    "start:kids": "electron . --edition=kids",
+    "build:windows": "electron-builder --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "io.github.rdiaz183.soundwavejunior",
@@ -30,16 +31,10 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "icon": "decepticon-logo.png",
-      "artifactName": "Soundwave-Junior-Windows-${target}.${ext}"
+      "artifactName": "Soundwave-Junior-Windows.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -72,5 +67,9 @@
     "@capacitor/android": "^6.2.4",
     "@capacitor/cli": "^6.2.4",
     "@capacitor/core": "^6.2.4"
+  },
+  "devDependencies": {
+    "electron": "^41.0.0",
+    "electron-builder": "^26.18.0"
   }
 }
