@@ -18,14 +18,20 @@ def test_apk_workflows_select_the_matching_edition_dashboard():
         source = path.read_text(encoding="utf-8")
         assert re.search(r"matrix:\s+edition:\s*\[\s*adult,\s*kids\s*\]", source)
         assert 'cp "capacitor.config.${{ matrix.edition }}.json" capacitor.config.json' in source
+        staging = source.index(
+            "cp index.html adult-dashboard.html junior-dashboard.html manifest.json sw.js "
+            "version.json decepticon-logo.png game-anything-widget.js www/"
+        )
+        sync = source.index("npx cap sync android")
         for edition, dashboard in (
             ("adult", "adult-dashboard.html"),
             ("kids", "junior-dashboard.html"),
         ):
-            assert (
+            copy = source.index(
                 f'if [ "${{{{ matrix.edition }}}}" = "{edition}" ]; '
                 f'then cp {dashboard} www/index.html; fi'
-            ) in source
+            )
+            assert staging < copy < sync
 
 
 @pytest.mark.parametrize("edition", ["adult", "kids"])
@@ -38,6 +44,9 @@ def test_apk_workflows_select_the_matching_edition_dashboard():
         ("http://192.168.1.10:4700/adult", "http://192.168.1.42:4700", "", False, "http://192.168.1.10:4700"),
         ("http://localhost:4700/adult", "http://192.168.1.42:4700", "", False, "http://localhost:4700"),
         ("https://localhost/index.html", "http://192.168.1.42:4700", "http://192.168.1.7:4700/", False, "http://192.168.1.7:4700"),
+        ("https://localhost/index.html", "http://192.168.1.42:4700", "https://tunnel.example.com", False, "http://192.168.1.42:4700"),
+        ("https://localhost/index.html", "http://192.168.1.42:4700", "http://user:pass@192.168.1.7:4700", False, "http://192.168.1.42:4700"),
+        ("http://192.168.1.10:4700/adult", "http://192.168.1.42:4700", "https://tunnel.example.com", False, "http://192.168.1.10:4700"),
         ("https://localhost/index.html", "", "", False, "https://localhost"),
         ("https://localhost/index.html", "https://example.com", "", False, "https://localhost"),
         ("https://localhost/index.html", "http://user:pass@192.168.1.42:4700", "", False, "https://localhost"),

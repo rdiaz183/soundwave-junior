@@ -594,7 +594,9 @@
   }
 
   function getEngineBase() {
-    if (window.SOUNDWAVE_RELAY_URL) return window.SOUNDWAVE_RELAY_URL.replace(/\/$/, "");
+    if (window.SOUNDWAVE_RELAY_URL && isLocalHostUrl(window.SOUNDWAVE_RELAY_URL)) {
+      return window.SOUNDWAVE_RELAY_URL.replace(/\/$/, "");
+    }
     const packagedOrigin = location.protocol === "https:" && location.hostname === "localhost";
     if (location.protocol.startsWith("http") && !packagedOrigin) return location.origin;
     try {
