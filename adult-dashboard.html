@@ -424,7 +424,7 @@
       <div class="card">
         <div class="card-head">
           <h2>Unified Studio</h2>
-          <span class="sub">4K Video &bull; 3D Models &bull; Voice &bull; Sounds</span>
+          <span class="sub">4K &bull; 3D &bull; Voice &bull; Sounds &bull; PC Apps</span>
         </div>
 
         <div class="mode-tabs" role="tablist" aria-label="Studio Preview Mode">
@@ -432,6 +432,7 @@
           <button class="mode-btn" type="button" data-mode="3d" onclick="setStudioMode('3d', this)">3D Model</button>
           <button class="mode-btn" type="button" data-mode="voice" onclick="setStudioMode('voice', this)">Voice</button>
           <button class="mode-btn" type="button" data-mode="sound" onclick="setStudioMode('sound', this)">Sounds</button>
+          <button class="mode-btn" type="button" data-mode="apps" onclick="setStudioMode('apps', this)">PC Apps</button>
         </div>
 
         <div class="viewport" id="asset-viewport">
@@ -467,16 +468,15 @@
           <!-- Voice Preview Controls -->
           <div class="studio-section" id="sec-voice">
             <div class="row">
-              <select id="voice-select" aria-label="Choose local Kokoro voice">
-                <option value="af_heart">Heart (Warm)</option>
-                <option value="am_michael">Michael (Explorer)</option>
-                <option value="bf_emma">Emma (Storyteller)</option>
+              <select id="voice-select" aria-label="Choose Soundwave phone voice">
+                <option value="soundwave_g1">Soundwave (1984 G1 Vocoder)</option>
+                <option value="local_natural">Natural Local Voice (Piper)</option>
               </select>
-              <button type="button" onclick="testVoice()">Preview Voice</button>
+              <button type="button" onclick="testVoice()">Test Voice</button>
             </div>
-            <input id="voice-text" placeholder="Line to speak aloud..." value="Soundwave Adult Studio is online and ready." aria-label="Line to speak" />
-            <div class="sub" id="voice-status">Connects to your local Kokoro 54-voice engine automatically.</div>
-            <audio id="voice-player" controls style="display:none;"></audio>
+            <input id="voice-text" placeholder="Line to speak aloud on this device..." value="Soundwave online. Awaiting your command." aria-label="Line to speak" />
+            <div class="sub" id="voice-status">Streams real 1984 G1 Soundwave voice directly to this device (100% local).</div>
+            <audio id="voice-player" controls playsinline style="display:none;"></audio>
           </div>
 
           <!-- Sound Creation & Sounds Controls -->
@@ -490,22 +490,41 @@
               <button class="sec" type="button" style="flex:1" onclick="quickSound('Retro synthwave game intro loop')">Game Intro</button>
               <button class="sec" type="button" style="flex:1" onclick="quickSound('Clean UI confirmation chime')">UI Chime</button>
             </div>
-            <audio id="sound-player" controls style="display:none;"></audio>
+            <audio id="sound-player" controls playsinline style="display:none;"></audio>
+          </div>
+
+          <!-- PC Apps & Bridges Launcher -->
+          <div class="studio-section" id="sec-apps">
+            <div class="row">
+              <input id="app-prompt" placeholder="Open or control any app on your PC (e.g. Unreal Engine, Blender)..." aria-label="Open a PC app" />
+              <button type="button" onclick="launchPcApp()">Open App</button>
+            </div>
+            <div class="row-wrap">
+              <button class="sec" type="button" style="flex:1" onclick="quickAction('Open Unreal Engine on my PC')">Unreal Engine</button>
+              <button class="sec" type="button" style="flex:1" onclick="quickAction('Open Blender on my PC')">Blender</button>
+              <button class="sec" type="button" style="flex:1" onclick="quickAction('List my installed PC apps and bridges')">List Apps</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Plain-English Chat & Voice -->
+      <!-- Plain-English Live Chat & Voice -->
       <div class="card chat-card">
         <div class="card-head">
-          <h2>Chat &amp; Voice</h2>
-          <span class="sub" id="engine-label">Local PC Relay</span>
+          <h2>Live Chat &amp; Voice</h2>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="sec" id="auto-voice-btn" type="button" style="padding:5px 9px;font-size:11px;" onclick="toggleAutoVoice()">Voice: ON</button>
+            <button class="sec" id="live-talk-btn" type="button" style="padding:5px 9px;font-size:11px;" onclick="toggleLiveTalk()">Live Talk: OFF</button>
+            <span class="sub" id="engine-label">Local PC Relay</span>
+          </div>
         </div>
         <div class="chat-log" id="chat-log" role="log" aria-live="polite">
-          <div class="msg sw">Soundwave Adult Edition is ready. Tell me what you want to build in plain English — previews show up right in the Studio.</div>
+          <div class="msg sw">Soundwave Adult Edition is ready. Tap Talk or type below — Soundwave replies directly on this device.</div>
         </div>
+        <audio id="reply-audio" playsinline style="display:none;"></audio>
         <div class="row">
-          <input id="chat-in" placeholder="Tell Soundwave what to build..." aria-label="Tell Soundwave what to build" />
+          <button class="purple" id="mic-btn" type="button" onclick="toggleMic()" aria-label="Speak to Soundwave">Talk</button>
+          <input id="chat-in" placeholder="Talk or type to Soundwave..." aria-label="Tell Soundwave what to build" />
           <button type="button" onclick="sendCmd()">Send</button>
         </div>
       </div>
@@ -667,8 +686,11 @@
         title.textContent = "3D MODEL PREVIEW";
         cap.textContent = "Ready — build a 3D model or tap Show Latest 3D to inspect it right here.";
       } else if (mode === "voice") {
-        title.textContent = "VOICE PREVIEW";
-        cap.textContent = "Pick any local Kokoro voice below and tap Preview Voice.";
+        title.textContent = "SOUNDWAVE VOICE";
+        cap.textContent = "Choose Soundwave 1984 G1 Vocoder or Natural Local Voice — plays directly on this device.";
+      } else if (mode === "apps") {
+        title.textContent = "PC APPS & BRIDGES";
+        cap.textContent = "Open and control Unreal Engine, Blender, and your 316+ PC apps straight from your phone.";
       } else {
         title.textContent = "SOUND & MUSIC MAKER";
         cap.textContent = "Describe sound effects, weather foley, or music loops and preview them live.";
@@ -767,54 +789,170 @@
     quickAction("Create a stereo audio sound file: " + promptText);
   }
 
-  async function loadVoices() {
-    const sel = document.getElementById("voice-select");
-    const st = document.getElementById("voice-status");
-    try {
-      const r = await swFetch("/v1/audio/voices", {}, 5000);
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const d = await r.json();
-      const list = d.kokoro_voices || d.voices || d.data || [];
-      if (Array.isArray(list) && list.length > 0) {
-        st.textContent = list.length + " local Kokoro voices ready (100% offline).";
-        const selected = sel.value;
-        sel.innerHTML = "";
-        list.slice(0, 54).forEach((v) => {
-          const id = typeof v === "string" ? v : (v.id || v.name || "af_heart");
-          const opt = document.createElement("option");
-          opt.value = id;
-          opt.textContent = id;
-          sel.appendChild(opt);
-        });
-        if (Array.from(sel.options).some((option) => option.value === selected)) sel.value = selected;
-      }
-    } catch (_e) {
-      st.textContent = "Voice engine offline — reconnecting automatically.";
+  let autoVoiceEnabled = true;
+  let liveTalkEnabled = false;
+  let micActive = false;
+  let activeRecognition = null;
+  let activeRecorder = null;
+
+  function launchPcApp() {
+    const inp = document.getElementById("app-prompt");
+    const p = (inp && inp.value || "").trim();
+    if (!p) return;
+    inp.value = "";
+    quickAction("Open " + p + " on my PC");
+  }
+
+  function toggleAutoVoice() {
+    autoVoiceEnabled = !autoVoiceEnabled;
+    const btn = document.getElementById("auto-voice-btn");
+    if (btn) btn.textContent = autoVoiceEnabled ? "Voice: ON" : "Voice: OFF";
+    if (!autoVoiceEnabled) {
+      const a = document.getElementById("reply-audio");
+      if (a && a.pause) a.pause();
     }
   }
 
+  function toggleLiveTalk() {
+    liveTalkEnabled = !liveTalkEnabled;
+    const btn = document.getElementById("live-talk-btn");
+    if (btn) btn.textContent = liveTalkEnabled ? "Live Talk: ON" : "Live Talk: OFF";
+    if (liveTalkEnabled && !micActive) toggleMic();
+    else if (!liveTalkEnabled && micActive) toggleMic();
+  }
+
+  async function fetchPhoneVoiceBlob(text, mode) {
+    const endpoint = mode === "local_natural" ? "/api/mobile/tts/neural" : "/api/mobile/tts";
+    const r = await swFetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: String(text || "").slice(0, 500) })
+    }, 25000);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const blob = await r.blob();
+    if (!blob || blob.size === 0) throw new Error("empty audio");
+    return blob;
+  }
+
+  async function speakReplyOnPhone(text) {
+    if (!autoVoiceEnabled || !text) return;
+    const player = document.getElementById("reply-audio");
+    if (!player) return;
+    const sel = document.getElementById("voice-select");
+    const mode = (sel && sel.value) || "soundwave_g1";
+    try {
+      const blob = await fetchPhoneVoiceBlob(text, mode);
+      const url = URL.createObjectURL(blob);
+      player.src = url;
+      player.onended = () => {
+        URL.revokeObjectURL(url);
+        if (liveTalkEnabled && !micActive && activeJobs === 0) setTimeout(() => { if (liveTalkEnabled && !micActive) toggleMic(); }, 250);
+      };
+      await player.play().catch(() => {});
+    } catch (_e) {}
+  }
+
+  function setMicUi(listening) {
+    micActive = listening;
+    const btn = document.getElementById("mic-btn");
+    if (btn) btn.textContent = listening ? "Stop" : "Talk";
+  }
+
+  async function toggleMic() {
+    if (micActive) {
+      if (activeRecognition) { try { activeRecognition.stop(); } catch (_e) {} activeRecognition = null; }
+      if (activeRecorder && activeRecorder.state !== "inactive") { try { activeRecorder.stop(); } catch (_e) {} }
+      setMicUi(false);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.lang = "en-US";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        activeRecognition = rec;
+        setMicUi(true);
+        rec.onresult = (ev) => {
+          const spoken = ((ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "").trim();
+          setMicUi(false);
+          activeRecognition = null;
+          if (spoken) {
+            document.getElementById("chat-in").value = spoken;
+            sendCmd();
+          }
+        };
+        rec.onerror = () => { setMicUi(false); activeRecognition = null; };
+        rec.onend = () => { setMicUi(false); activeRecognition = null; };
+        rec.start();
+        return;
+      } catch (_e) {
+        setMicUi(false);
+      }
+    }
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        const mr = new MediaRecorder(stream);
+        activeRecorder = mr;
+        setMicUi(true);
+        mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          activeRecorder = null;
+          setMicUi(false);
+          try {
+            const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+            const buf = await blob.arrayBuffer();
+            const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+            const r = await swFetch("/api/mobile/stt", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ audio_b64: b64, mime: blob.type })
+            }, 25000);
+            if (r.ok) {
+              const d = await r.json();
+              const spoken = (d.text || d.transcript || "").trim();
+              if (spoken) {
+                document.getElementById("chat-in").value = spoken;
+                sendCmd();
+              }
+            }
+          } catch (_e) {}
+        };
+        mr.start();
+        setTimeout(() => { if (activeRecorder === mr && mr.state !== "inactive") mr.stop(); }, 10000);
+      } catch (e) {
+        setMicUi(false);
+        appendMsg("sw", "Microphone unavailable: " + e.message);
+      }
+    } else {
+      appendMsg("sw", "Microphone capture is not supported in this browser.");
+    }
+  }
+
+  async function loadVoices() {
+    const st = document.getElementById("voice-status");
+    if (st) st.textContent = "Soundwave 1984 G1 Vocoder & Natural Local Voice ready on this device.";
+  }
+
   async function testVoice() {
-    const voice = document.getElementById("voice-select").value || "af_heart";
-    const line = (document.getElementById("voice-text").value || "").trim() || "Soundwave voice preview ready.";
+    const voice = document.getElementById("voice-select").value || "soundwave_g1";
+    const line = (document.getElementById("voice-text").value || "").trim() || "Soundwave online. Awaiting your command.";
     const player = document.getElementById("voice-player");
     const st = document.getElementById("voice-status");
-    st.textContent = "Generating voice preview (" + voice + ")...";
+    st.textContent = "Generating Soundwave voice (" + voice + ")...";
     try {
-      const r = await swFetch("/v1/audio/speech", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: line, voice })
-      }, 15000);
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const blob = await r.blob();
-      if (!blob || blob.size === 0) throw new Error("empty audio");
+      const blob = await fetchPhoneVoiceBlob(line, voice);
       const url = URL.createObjectURL(blob);
       player.src = url;
       player.style.display = "block";
       player.play().catch(() => {});
-      st.textContent = "Playing voice preview: " + voice;
+      st.textContent = "Playing on this device: " + voice;
     } catch (e) {
-      st.textContent = "Voice preview unreachable: " + e.message;
+      st.textContent = "Voice engine unreachable: " + e.message;
     }
   }
 
@@ -853,7 +991,9 @@
         if (d.status === "done") {
           const resObj = d.result || {};
           const reply = resObj.reply || resObj.response;
-          appendMsg("sw", reply || "Soundwave completed your request.");
+          const finalText = reply || "Soundwave completed your request.";
+          appendMsg("sw", finalText);
+          if (typeof speakReplyOnPhone === "function") speakReplyOnPhone(finalText);
           const mediaUrl = resObj.preview_url || resObj.media_url || resObj.asset_url;
           if (mediaUrl) {
             try {
