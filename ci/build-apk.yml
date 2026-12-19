@@ -77,11 +77,35 @@ jobs:
                   shutil.copyfile(source, target / name)
           PY
       - name: Build Adult APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
+          set -euo pipefail
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Adult-Android.apk
+          set_count=0
+          for v in "${ANDROID_KEYSTORE_BASE64:-}" "${ANDROID_KEYSTORE_PASS:-}" "${ANDROID_KEY_ALIAS:-}" "${ANDROID_KEY_PASS:-}"; do
+            if [ -n "$v" ]; then set_count=$((set_count + 1)); fi
+          done
+          if [ "$set_count" -eq 4 ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$PWD/release-keystore.jks"
+            trap 'rm -f "$PWD/release-keystore.jks"' EXIT
+            ./gradlew --no-daemon assembleRelease \
+              -Pandroid.injected.signing.store.file="$PWD/release-keystore.jks" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASS"
+            cp app/build/outputs/apk/release/app-release.apk ../Soundwave-Adult-Android.apk
+          elif [ "$set_count" -gt 0 ]; then
+            echo "::error::Incomplete Android signing secrets ($set_count/4 set). Configure all 4 or unset all 4."
+            exit 1
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../Soundwave-Adult-Android.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: adult-apk

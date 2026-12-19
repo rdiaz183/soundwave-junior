@@ -895,12 +895,37 @@
   });
 
   document.getElementById("engine-label").textContent = getEngineBase().replace(/^https?:\/\//, "");
+  async function maybeHandoffToLiveAdult(base) {
+    const packagedOrigin = (location.protocol === "https:" || location.protocol === "capacitor:") && location.hostname === "localhost";
+    if (!packagedOrigin || !base || !isEngineUrl(base) || activeJobs > 0 || hasUnconfirmedJob) return false;
+    const liveUrl = base.replace(/\/$/, "") + "/adult";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(liveUrl, { signal: controller.signal, cache: "no-store" });
+      if (!resp.ok) return false;
+      if (activeJobs > 0 || hasUnconfirmedJob) return false;
+      if (typeof location.replace === "function") {
+        location.replace(liveUrl);
+      } else {
+        location.href = liveUrl;
+      }
+      return true;
+    } catch (_e) {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   let connecting = false;
   async function refreshConnection() {
     if (connecting || activeJobs > 0 || hasUnconfirmedJob) return;
     connecting = true;
     try {
-      if (await connectEngine()) await loadVoices();
+      if (await connectEngine()) {
+        if (await maybeHandoffToLiveAdult(getEngineBase())) return;
+        await loadVoices();
+      }
     } finally {
       connecting = false;
     }

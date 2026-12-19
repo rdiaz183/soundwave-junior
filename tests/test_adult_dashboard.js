@@ -290,3 +290,40 @@ test('service worker rejects and logs failed precache without activating early',
   assert.equal(skipped, false);
   assert.match(errors[0][0], /Unable to precache/);
 });
+
+
+test('packaged APK hands off to live /adult on verified home host and stays offline on failure', async () => {
+  const hostHelpers = slice('  function isHomeHost(host) {', '  async function connectEngine()');
+  const handoff = slice('  async function maybeHandoffToLiveAdult(base) {', '  let connecting = false;');
+  const replaced = [];
+  const packaged = 'https:' + '//localhost/index.html';
+  const lanBase = 'http:' + '//192.168.0.252:4700';
+  const makeCtx = (origin, fetchOk) => {
+    const location = new URL(origin);
+    location.replace = (u) => replaced.push(u);
+    return {
+      URL, location, AbortController, setTimeout, clearTimeout,
+      window: {}, localStorage: { getItem: () => '' },
+      fetch: async () => ({ ok: fetchOk }),
+    };
+  };
+
+  const ctxOk = makeCtx(packaged, true);
+  vm.createContext(ctxOk);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + hostHelpers + handoff, ctxOk);
+  assert.equal(await vm.runInContext('maybeHandoffToLiveAdult(' + JSON.stringify(lanBase) + ')', ctxOk), true);
+  assert.deepEqual(replaced, [lanBase + '/adult']);
+
+  replaced.length = 0;
+  const ctxFail = makeCtx(packaged, false);
+  vm.createContext(ctxFail);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + hostHelpers + handoff, ctxFail);
+  assert.equal(await vm.runInContext('maybeHandoffToLiveAdult(' + JSON.stringify(lanBase) + ')', ctxFail), false);
+  assert.deepEqual(replaced, []);
+
+  const ctxLive = makeCtx(lanBase + '/adult', true);
+  vm.createContext(ctxLive);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + hostHelpers + handoff, ctxLive);
+  assert.equal(await vm.runInContext('maybeHandoffToLiveAdult(' + JSON.stringify(lanBase) + ')', ctxLive), false);
+  assert.deepEqual(replaced, []);
+});
