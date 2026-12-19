@@ -34,6 +34,8 @@ def test_apk_workflows_build_only_the_adult_dashboard():
     "page,saved,relay,storage_error,expected",
     [
         ("https://localhost/index.html", "http://192.168.1.42:4700/", "", False, "http://192.168.1.42:4700"),
+        ("https://localhost/index.html", "https://localhost/", "", False, "https://localhost"),
+        ("https://localhost/index.html", "", "https://localhost/", False, "https://localhost"),
         ("https://localhost/index.html", "http://soundwave.local:4700", "", False, "http://soundwave.local:4700"),
         ("https://localhost/index.html", "http://[fd00::1]:4700", "", False, "http://[fd00::1]:4700"),
         ("http://192.168.1.10:4700/adult", "http://192.168.1.42:4700", "", False, "http://192.168.1.10:4700"),
@@ -54,8 +56,12 @@ def test_dashboard_host_resolution(edition, page, saved, relay, storage_error, e
     filename = "adult-dashboard.html" if edition == "adult" else "junior-dashboard.html"
     source = (ROOT / filename).read_text(encoding="utf-8")
     start = source.index("  function isHomeHost(host) {")
-    end_marker = "  function saveHost()" if edition == "adult" else "  const API_ORIGIN ="
+    end_marker = "  async function connectEngine()" if edition == "adult" else "  const API_ORIGIN ="
     functions = source[start:source.index(end_marker, start)]
+    if edition == "adult":
+        functions = 'let connectedEngineBase = "";\n' + functions
+        if expected == "https://localhost":
+            expected = "http://192.168.0.252:4700"
     resolver = "getEngineBase()" if edition == "adult" else "resolveApiOrigin()"
 
     script = """
@@ -90,45 +96,7 @@ process.stdout.write(vm.runInNewContext(input.functions + "\\n" + input.resolver
     assert result.stdout == expected
 
 
-@pytest.mark.parametrize(
-    "value,storage_error,expected_host,expected_message,voice_loads",
-    [
-        ("http://192.168.1.42:4700/", False, "http://192.168.1.42:4700", "Saved PC host address:", 1),
-        ("https://example.com", False, None, "Enter a local HTTP(S) PC host address.", 0),
-        ("http://192.168.1.42:4700", True, None, "Could not save the PC host address.", 0),
-    ],
-)
-def test_adult_host_save_reports_invalid_or_unavailable_storage(
-    value, storage_error, expected_host, expected_message, voice_loads
-):
+def test_adult_dashboard_has_no_manual_setup_or_host_saving():
     source = (ROOT / "adult-dashboard.html").read_text(encoding="utf-8")
-    functions = source[source.index("  function isHomeHost(host) {"):source.index("  async function swFetch(")]
-    script = """
-const vm = require("node:vm");
-const input = JSON.parse(process.argv[1]);
-const result = { saved: null, message: "", voiceLoads: 0 };
-const elements = { "host-input": { value: input.value }, "engine-label": {} };
-const context = {
-  URL,
-  document: { getElementById(id) { return elements[id]; } },
-  localStorage: { setItem(key, value) {
-    if (input.storageError) throw new Error("storage unavailable");
-    result.saved = value;
-  } },
-  appendMsg(sender, message) { result.message = message; },
-  loadVoices() { result.voiceLoads++; }
-};
-vm.runInNewContext(input.functions + "\\nsaveHost()", context);
-process.stdout.write(JSON.stringify(result));
-"""
-    data = {"value": value, "storageError": storage_error, "functions": functions}
-    result = subprocess.run(
-        ["node", "-e", script, json.dumps(data)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    actual = json.loads(result.stdout)
-    assert actual["saved"] == expected_host
-    assert expected_message in actual["message"]
-    assert actual["voiceLoads"] == voice_loads
+    for removed in ("tab-setup", "host-input", "openAndroidApp", "saveHost", "<nav"):
+        assert removed not in source

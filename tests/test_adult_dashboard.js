@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(root, 'adult-dashboard.html'), 'utf8');
 const slice = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 
 test('only local origins and preview URLs are used', () => {
-  const functions = slice('  function isHomeHost(host) {', '  function saveHost()');
+  const functions = slice('  function isHomeHost(host) {', '  async function connectEngine()');
   const render = slice('  function renderMediaInViewport(', '  function appendMsg(');
   const location = new URL('https://example.com/adult');
   const viewport = { innerHTML: '', appendChild() {} };
@@ -23,13 +23,119 @@ test('only local origins and preview URLs are used', () => {
     },
   };
   vm.createContext(context);
-  vm.runInContext(functions + render, context);
+  vm.runInContext('let connectedEngineBase = "";\n' + functions + render, context);
   assert.equal(vm.runInContext('getEngineBase()', context), 'http://192.168.1.42:4700');
   assert.throws(() => vm.runInContext('renderMediaInViewport("https://example.com/a.png")', context), /local HTTP/);
   assert.throws(() => vm.runInContext('renderMediaInViewport("//example.com/a.png")', context), /local HTTP/);
   assert.throws(() => vm.runInContext('renderMediaInViewport("http://user:pass@192.168.1.42/a.png")', context), /local HTTP/);
   assert.doesNotThrow(() => vm.runInContext('renderMediaInViewport("/a.png")', context));
   assert.doesNotThrow(() => vm.runInContext('renderMediaInViewport("http://192.168.1.42/a.png")', context));
+});
+
+test('packaged origin never resolves as the PC host', () => {
+  const functions = slice('  function isHomeHost(host) {', '  async function connectEngine()');
+  const location = new URL('https://localhost/index.html');
+  const context = {
+    URL, location,
+    window: { SOUNDWAVE_RELAY_URL: 'https://localhost/' },
+    localStorage: { getItem: () => 'https://localhost/' },
+  };
+  vm.createContext(context);
+  vm.runInContext('let connectedEngineBase = "";\n' + functions, context);
+  assert.equal(vm.runInContext('getEngineBase()', context), 'http://192.168.0.252:4700');
+});
+
+test('automatic discovery tries local version candidates after unavailable hosts', async () => {
+  const functions = slice('  function isHomeHost(host) {', '  async function swFetch(');
+  const attempts = [];
+  const label = {};
+  const steps = [];
+  const location = new URL('https://localhost/index.html');
+  const context = {
+    URL, location, AbortController, setTimeout, clearTimeout, console,
+    window: { SOUNDWAVE_RELAY_URL: 'http://192.168.1.1:4700' },
+    localStorage: { getItem: () => 'http://192.168.1.2:4700' },
+    document: { getElementById: () => label },
+    setStep: (step) => steps.push(step),
+    fetch: async (url) => {
+      attempts.push(url);
+      if (url === 'version.json') return { ok: true, json: async () => ({
+        lan_url: 'http://192.168.1.20:4700',
+        active_tunnel_url: 'https://example.com',
+      }) };
+      return { ok: url === 'http://192.168.1.20:4700/health' };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + functions, context);
+  assert.equal(await vm.runInContext('connectEngine()', context), true);
+  assert.deepEqual(attempts, [
+    'http://192.168.1.1:4700/health',
+    'http://192.168.1.2:4700/health',
+    'http://192.168.0.252:4700/health',
+    'version.json',
+    'http://192.168.1.20:4700/health',
+  ]);
+  assert.equal(vm.runInContext('getEngineBase()', context), 'http://192.168.1.20:4700');
+  assert.equal(label.textContent, '192.168.1.20:4700');
+  assert.equal(steps.at(-1), 'ONLINE');
+});
+
+test('automatic discovery rejects public and packaged version endpoints', async () => {
+  const functions = slice('  function isHomeHost(host) {', '  async function swFetch(');
+  const attempts = [];
+  const steps = [];
+  const location = new URL('https://localhost/index.html');
+  const context = {
+    URL, location, AbortController, setTimeout, clearTimeout, console,
+    window: {}, localStorage: { getItem: () => '' },
+    document: { getElementById: () => ({}) }, setStep: (step) => steps.push(step),
+    fetch: async (url) => {
+      attempts.push(url);
+      if (url === 'version.json') return { ok: true, json: async () => ({
+        lan_url: 'https://localhost',
+        active_tunnel_url: 'https://example.com',
+      }) };
+      return { ok: false };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + functions, context);
+  assert.equal(await vm.runInContext('connectEngine()', context), false);
+  assert.deepEqual(attempts, ['http://192.168.0.252:4700/health', 'version.json']);
+  assert.equal(steps.at(-1), 'OFFLINE');
+});
+
+test('automatic discovery can use a local version tunnel but desktop stays on its own host', async () => {
+  const functions = slice('  function isHomeHost(host) {', '  async function swFetch(');
+  const attempts = [];
+  const location = new URL('https://localhost/index.html');
+  const context = {
+    URL, location, AbortController, setTimeout, clearTimeout, console,
+    window: {}, localStorage: { getItem: () => '' },
+    document: { getElementById: () => ({}) }, setStep: () => {},
+    fetch: async (url) => {
+      attempts.push(url);
+      if (url === 'version.json') return { ok: true, json: async () => ({
+        lan_url: 'http://192.168.1.20:4700',
+        active_tunnel_url: 'http://192.168.1.21:4700',
+      }) };
+      return { ok: url === 'http://192.168.1.21:4700/health' };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext('let connectedEngineBase = ""; let activeJobs = 0; let hasUnconfirmedJob = false;\n' + functions, context);
+  assert.equal(await vm.runInContext('connectEngine()', context), true);
+  assert.equal(vm.runInContext('getEngineBase()', context), 'http://192.168.1.21:4700');
+  assert.deepEqual(attempts, [
+    'http://192.168.0.252:4700/health', 'version.json',
+    'http://192.168.1.20:4700/health', 'http://192.168.1.21:4700/health',
+  ]);
+  attempts.length = 0;
+  context.location = new URL('http://127.0.0.1:4700/adult');
+  vm.runInContext('connectedEngineBase = ""', context);
+  assert.equal(await vm.runInContext('connectEngine()', context), false);
+  assert.deepEqual(attempts, ['http://127.0.0.1:4700/health']);
 });
 
 test('concurrent jobs stay busy and retain the ID when polling fails', async () => {
@@ -70,7 +176,7 @@ test('concurrent jobs stay busy and retain the ID when polling fails', async () 
   await second;
   assert.equal(vm.runInContext('activeJobs', context), 0);
   assert.equal(vm.runInContext('hasUnconfirmedJob', context), true);
-  assert.equal(steps.at(-1), 'IDLE');
+  assert.equal(steps.at(-1), 'ONLINE');
 });
 
 test('update reload is prevented both during the check and during its delay', async () => {

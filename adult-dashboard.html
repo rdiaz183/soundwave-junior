@@ -19,7 +19,6 @@
     --violet: #a855f7;
     --emerald: #10b981;
     --amber: #f59e0b;
-    --nav-h: 64px;
     --app-h: 100dvh;
   }
 
@@ -43,7 +42,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-bottom: calc(var(--nav-h) + max(env(safe-area-inset-bottom, 8px), 8px));
+    padding-bottom: max(env(safe-area-inset-bottom, 8px), 8px);
   }
 
   header {
@@ -66,6 +65,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
   }
 
@@ -73,8 +73,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
   }
 
   .brand-logo {
@@ -92,15 +91,13 @@
     font-size: clamp(14px, 2.2vw, 17px);
     color: var(--accent);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .header-pills {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
-    min-width: 0;
   }
 
   .pill {
@@ -118,10 +115,6 @@
     background: rgba(56, 189, 248, 0.12);
     color: var(--accent);
     border-color: rgba(56, 189, 248, 0.35);
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
   }
 
   main, .panel.active, .studio-layout, .card, .studio-controls,
@@ -387,43 +380,6 @@
     height: 38px;
   }
 
-  nav {
-    position: fixed;
-    bottom: var(--viewport-bottom, 0px);
-    left: 0;
-    right: 0;
-    z-index: 25;
-    display: flex;
-    justify-content: center;
-    background: rgba(7, 12, 24, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
-    padding: 0 max(env(safe-area-inset-right, 12px), 12px) max(env(safe-area-inset-bottom, 0px), 0px) max(env(safe-area-inset-left, 12px), 12px);
-  }
-
-  .nav-inner {
-    width: 100%;
-    max-width: 600px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    height: var(--nav-h);
-  }
-
-  nav button {
-    background: transparent;
-    color: var(--muted);
-    border-radius: 0;
-    font-size: 13px;
-    min-height: var(--nav-h);
-    border-top: 2px solid transparent;
-  }
-
-  nav button.active {
-    color: var(--accent);
-    border-top-color: var(--accent);
-  }
-
   @media (max-width: 480px) {
     .row { flex-wrap: wrap; }
     .row input, .row select { flex: 1 1 150px; }
@@ -434,7 +390,6 @@
     .header-inner, .brand-wrap, .header-pills { gap: 5px; }
     .brand { font-size: 13px; letter-spacing: 0.02em; }
     .pill { font-size: 10px; padding: 4px 6px; }
-    .pill.status { max-width: 80px; }
   }
 
   @media (max-width: 280px) {
@@ -442,7 +397,6 @@
   }
 
   @media (orientation: landscape) and (max-height: 540px) {
-    :root { --nav-h: 44px; }
     header {
       padding-top: max(env(safe-area-inset-top, 4px), 4px);
       padding-bottom: 4px;
@@ -569,44 +523,14 @@
     </div>
   </section>
 
-  <!-- MINIMAL PHONE SETUP TAB -->
-  <section class="panel" id="tab-setup">
-    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
-      <h2>Phone Setup (1-Tap)</h2>
-      <p class="sub">
-        1. Default Assistant &bull; 2. Floating Orb &bull; 3. Always-On Battery &bull; 4. Phone Controls
-      </p>
-      <div class="grid2">
-        <button type="button" onclick="openAndroidApp('voice_input')">1. Default Assistant</button>
-        <button type="button" onclick="openAndroidApp('overlay')">2. Floating Orb</button>
-        <button type="button" onclick="openAndroidApp('battery')">3. Always-On Battery</button>
-        <button type="button" onclick="openAndroidApp('accessibility')">4. Phone Controls</button>
-      </div>
-    </div>
-
-    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
-      <h2>PC Host Address</h2>
-      <p class="sub">Connects automatically on home Wi-Fi, then cellular relay, then offline mode.</p>
-      <div class="row">
-        <input id="host-input" placeholder="http://192.168.0.252:4700" aria-label="Soundwave PC host address" />
-        <button class="sec" type="button" onclick="saveHost()">Save</button>
-      </div>
-    </div>
-  </section>
 </main>
-
-<nav aria-label="Adult Mobile Navigation">
-  <div class="nav-inner">
-    <button class="active" type="button" data-tab="studio" onclick="switchTab('studio', this)">Studio &amp; Chat</button>
-    <button type="button" data-tab="setup" onclick="switchTab('setup', this)">Phone Setup</button>
-  </div>
-</nav>
 
 <script>
   const PROFILE_TYPE = "adult";
   const KIDS_SAFE_MODE = false;
   let activeJobs = 0;
   let hasUnconfirmedJob = false;
+  let connectedEngineBase = "";
 
   // Keep viewport perfectly sized and centered on phones, tablets, foldables, and laptops
   (function syncScreenFit() {
@@ -655,34 +579,78 @@
     }
   }
 
+  function isEngineUrl(value) {
+    if (!isLocalHostUrl(value)) return false;
+    return new URL(value).origin !== "https://localhost";
+  }
+
   function getEngineBase() {
-    if (window.SOUNDWAVE_RELAY_URL && isLocalHostUrl(window.SOUNDWAVE_RELAY_URL)) {
+    if (connectedEngineBase) return connectedEngineBase;
+    if (window.SOUNDWAVE_RELAY_URL && isEngineUrl(window.SOUNDWAVE_RELAY_URL)) {
       return window.SOUNDWAVE_RELAY_URL.replace(/\/$/, "");
     }
     const packagedOrigin = location.protocol === "https:" && location.hostname === "localhost";
     if (!packagedOrigin && isLocalHostUrl(location.origin)) return location.origin;
     try {
       const saved = localStorage.getItem("sw_host");
-      if (saved && isLocalHostUrl(saved)) return saved.replace(/\/$/, "");
+      if (saved && isEngineUrl(saved)) return saved.replace(/\/$/, "");
     } catch (_e) {}
-    if (packagedOrigin) return location.origin;
     return "http://192.168.0.252:4700";
   }
 
-  function saveHost() {
-    const val = (document.getElementById("host-input").value || "").trim().replace(/\/$/, "");
-    if (!val) return;
-    if (!isLocalHostUrl(val)) {
-      appendMsg("sw", "Enter a local HTTP(S) PC host address.");
-      return;
+  async function connectEngine() {
+    const packagedOrigin = location.protocol === "https:" && location.hostname === "localhost";
+    const candidates = [getEngineBase()];
+    if (packagedOrigin) {
+      candidates.push(window.SOUNDWAVE_RELAY_URL);
+      try { candidates.push(localStorage.getItem("sw_host")); } catch (_e) {}
+      candidates.push("http://192.168.0.252:4700");
     }
-    try { localStorage.setItem("sw_host", val); } catch (_e) {
-      appendMsg("sw", "Could not save the PC host address.");
-      return;
+    const tried = new Set();
+    async function tryCandidate(value) {
+      if (!value || !isEngineUrl(value)) return false;
+      const base = value.replace(/\/$/, "");
+      if (tried.has(base)) return false;
+      tried.add(base);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(base + "/health", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) return false;
+        if (activeJobs > 0 || hasUnconfirmedJob) return false;
+        connectedEngineBase = base;
+        document.getElementById("engine-label").textContent = base.replace(/^https?:\/\//, "");
+        if (activeJobs === 0) setStep("ONLINE");
+        return true;
+      } catch (_e) {
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
     }
-    document.getElementById("engine-label").textContent = val;
-    appendMsg("sw", "Saved PC host address: " + val);
-    loadVoices();
+    for (const candidate of candidates) {
+      if (await tryCandidate(candidate)) return true;
+    }
+    if (!packagedOrigin) {
+      if (activeJobs === 0) setStep("OFFLINE");
+      return false;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch("version.json", { signal: controller.signal, cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const version = await response.json();
+      for (const candidate of [version.lan_url, version.active_tunnel_url]) {
+        if (await tryCandidate(candidate)) return true;
+      }
+    } catch (error) {
+      console.warn("Could not read local connection settings:", error);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (activeJobs === 0) setStep("OFFLINE");
+    return false;
   }
 
   async function swFetch(path, opts, ms) {
@@ -696,13 +664,6 @@
   function setStep(txt) {
     const p = document.getElementById("live-step-pill");
     if (p) p.textContent = txt;
-  }
-
-  function switchTab(id, btn) {
-    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-    document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
-    document.getElementById("tab-" + id).classList.add("active");
-    if (btn) btn.classList.add("active");
   }
 
   function setStudioMode(mode, btn) {
@@ -832,6 +793,7 @@
       const list = d.kokoro_voices || d.voices || d.data || [];
       if (Array.isArray(list) && list.length > 0) {
         st.textContent = list.length + " local Kokoro voices ready (100% offline).";
+        const selected = sel.value;
         sel.innerHTML = "";
         list.slice(0, 54).forEach((v) => {
           const id = typeof v === "string" ? v : (v.id || v.name || "af_heart");
@@ -840,9 +802,10 @@
           opt.textContent = id;
           sel.appendChild(opt);
         });
+        if (Array.from(sel.options).some((option) => option.value === selected)) sel.value = selected;
       }
     } catch (_e) {
-      st.textContent = "Voice engine offline — save the PC host address to retry.";
+      st.textContent = "Voice engine offline — reconnecting automatically.";
     }
   }
 
@@ -871,17 +834,7 @@
     }
   }
 
-  function openAndroidApp(appName) {
-    if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === "function") {
-      window.SoundwaveDevice.openApp(appName, "");
-      appendMsg("sw", "Opened native Android setting: " + appName);
-    } else {
-      appendMsg("sw", "Native Android controls activate inside the installed Soundwave Adult APK (" + appName + ").");
-    }
-  }
-
   function quickAction(label) {
-    switchTab("studio", document.querySelector("nav button[data-tab='studio']"));
     document.getElementById("chat-in").value = label;
     sendCmd();
   }
@@ -933,7 +886,7 @@
           return;
         }
         if (d.status === "not_found") throw new Error(d.error || d.status);
-        setStep("WORKING " + Math.round(d.elapsed_sec || 0) + "s");
+        setStep("WORKING");
       }
       throw new Error("timed out after 10 minutes");
     } catch (e) {
@@ -946,7 +899,7 @@
       }
     } finally {
       activeJobs -= 1;
-      setStep(activeJobs > 0 ? "WORKING" : (failed ? "OFFLINE" : "IDLE"));
+      setStep(activeJobs > 0 ? "WORKING" : (failed ? "OFFLINE" : "ONLINE"));
     }
   }
 
@@ -957,9 +910,19 @@
     }
   });
 
-  document.getElementById("host-input").value = getEngineBase();
   document.getElementById("engine-label").textContent = getEngineBase().replace(/^https?:\/\//, "");
-  loadVoices();
+  let connecting = false;
+  async function refreshConnection() {
+    if (connecting || activeJobs > 0 || hasUnconfirmedJob) return;
+    connecting = true;
+    try {
+      if (await connectEngine()) await loadVoices();
+    } finally {
+      connecting = false;
+    }
+  }
+  refreshConnection();
+  setInterval(refreshConnection, 30000);
 
   // Hands-free race-free auto-update watcher (reloads cleanly only after new build_id is ready & idle)
   (function initAutoUpdateWatcher() {
