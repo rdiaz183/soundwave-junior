@@ -9,29 +9,23 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_apk_workflows_select_the_matching_edition_dashboard():
+def test_apk_workflows_build_only_the_adult_dashboard():
     workflows = (
         ROOT / ".github" / "workflows" / "build-apk.yml",
         ROOT / "ci" / "build-apk.yml",
     )
     for path in workflows:
         source = path.read_text(encoding="utf-8")
-        assert re.search(r"matrix:\s+edition:\s*\[\s*adult,\s*kids\s*\]", source)
-        assert 'cp "capacitor.config.${{ matrix.edition }}.json" capacitor.config.json' in source
-        staging = source.index(
-            "cp index.html adult-dashboard.html junior-dashboard.html manifest.json sw.js "
-            "version.json decepticon-logo.png game-anything-widget.js www/"
-        )
+        assert not re.search(r"matrix:\s*[\s\S]*?edition:", source)
+        assert "cp capacitor.config.adult.json capacitor.config.json" in source
+        assert "cp adult-dashboard.html manifest.json sw.js version.json decepticon-logo.png game-anything-widget.js www/" in source
+        assert "junior-dashboard.html" not in source
+        assert "capacitor.config.kids.json" not in source
+        copy = source.index("cp adult-dashboard.html www/index.html")
         sync = source.index("npx cap sync android")
-        for edition, dashboard in (
-            ("adult", "adult-dashboard.html"),
-            ("kids", "junior-dashboard.html"),
-        ):
-            copy = source.index(
-                f'if [ "${{{{ matrix.edition }}}}" = "{edition}" ]; '
-                f'then cp {dashboard} www/index.html; fi'
-            )
-            assert staging < copy < sync
+        assert copy < sync
+        assert "Soundwave-Adult-Android.apk" in source
+        assert "Soundwave-Junior-Android.apk" not in source
 
 
 @pytest.mark.parametrize("edition", ["adult", "kids"])
