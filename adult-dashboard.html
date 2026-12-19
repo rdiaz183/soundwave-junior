@@ -117,7 +117,7 @@
     border-color: rgba(56, 189, 248, 0.35);
   }
 
-  main, .panel.active, .studio-layout, .card, .studio-controls,
+  main, .studio-panel, .studio-layout, .card, .studio-controls,
   .studio-section.active, .viewport, .chat-card {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
@@ -133,8 +133,7 @@
     gap: 14px;
   }
 
-  .panel { display: none; width: 100%; }
-  .panel.active { display: grid; gap: 14px; }
+  .studio-panel { display: grid; width: 100%; gap: 14px; }
 
   .studio-layout {
     display: grid;
@@ -283,16 +282,6 @@
     gap: 8px;
   }
 
-  .grid2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  @media (max-width: 420px) {
-    .grid2 { grid-template-columns: minmax(0, 1fr); }
-  }
-
   input, select {
     flex: 1;
     min-width: 0;
@@ -429,7 +418,7 @@
 
 <main>
   <!-- UNIFIED STUDIO + CHAT PAGE -->
-  <section class="panel active" id="tab-studio">
+  <section class="studio-panel" id="tab-studio">
     <div class="studio-layout">
       <!-- Unified Studio Viewport & Controls -->
       <div class="card">
@@ -522,7 +511,6 @@
       </div>
     </div>
   </section>
-
 </main>
 
 <script>
@@ -538,10 +526,6 @@
       const vv = window.visualViewport;
       const h = Math.round(vv ? vv.height : window.innerHeight);
       document.documentElement.style.setProperty("--app-h", h + "px");
-      const bottom = vv && vv.scale === 1
-        ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
-        : 0;
-      document.documentElement.style.setProperty("--viewport-bottom", bottom + "px");
     }
     apply();
     window.addEventListener("resize", apply);
