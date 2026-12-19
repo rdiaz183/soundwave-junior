@@ -58,7 +58,6 @@ def test_release_workflows_match_and_stage_existing_local_assets():
         "sw.js",
         "version.json",
         "decepticon-logo.png",
-        "game-anything-widget.js",
         "fonts",
         "vendor",
         "vendor/model-viewer.min.js",
@@ -66,8 +65,9 @@ def test_release_workflows_match_and_stage_existing_local_assets():
     )
     for asset in required_assets:
         assert (ROOT / asset).exists(), f"Missing local release asset: {asset}"
-    for filename in required_assets[:7]:
+    for filename in required_assets[:6]:
         assert filename in workflow
+    assert "game-anything-widget.js" not in workflow
     assert "cp -R fonts/. www/fonts/" in workflow
     assert "cp -R vendor/. www/vendor/" in workflow
     assert "if [ -f model-viewer.min.js ]" in workflow
@@ -87,10 +87,19 @@ def test_release_workflows_match_and_stage_existing_local_assets():
     assert "assembleDebug" in workflow
     assert "latest-apk" in workflow
     assert "v2.3.0" in workflow
+    for release_workflow in (workflow, windows_workflow):
+        assert "group: latest-apk-publication" in release_workflow
+        assert "cancel-in-progress: false" in release_workflow
+        assert "gh api \"repos/${GH_REPO}/git/ref/heads/main\" --jq .object.sha" in release_workflow
+        assert 'if [ "$BUILD_SHA" != "$current_sha" ]; then' in release_workflow
+        assert release_workflow.index("Verify build is current main") < release_workflow.index("latest-apk release" if release_workflow == workflow else "Attach installer to existing Android release")
 
 
 def test_service_worker_never_falls_back_to_cached_route_html():
     source = (ROOT / "sw.js").read_text(encoding="utf-8")
+    shell = source.split("const SHELL = [", 1)[1].split("];", 1)[0]
+    assert "junior-dashboard.html" not in shell
+    assert "game-anything-widget.js" not in shell
     for route in ("/mobile", "/adult", "/kids"):
         assert route in source
     assert "fetch(e.request, { cache: 'no-store' }).catch" in source

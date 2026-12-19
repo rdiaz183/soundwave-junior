@@ -18,7 +18,8 @@ def test_apk_workflows_build_only_the_adult_dashboard():
         source = path.read_text(encoding="utf-8")
         assert not re.search(r"matrix:\s*[\s\S]*?edition:", source)
         assert "cp capacitor.config.adult.json capacitor.config.json" in source
-        assert "cp adult-dashboard.html manifest.json sw.js version.json decepticon-logo.png game-anything-widget.js www/" in source
+        assert "cp adult-dashboard.html manifest.json sw.js version.json decepticon-logo.png www/" in source
+        assert "game-anything-widget.js" not in source
         assert "junior-dashboard.html" not in source
         assert "capacitor.config.kids.json" not in source
         copy = source.index("cp adult-dashboard.html www/index.html")

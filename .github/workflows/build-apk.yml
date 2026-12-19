@@ -25,7 +25,7 @@ jobs:
       - name: Stage Adult web assets into www/
         run: |
           mkdir -p www/fonts www/vendor
-          cp adult-dashboard.html manifest.json sw.js version.json decepticon-logo.png game-anything-widget.js www/
+          cp adult-dashboard.html manifest.json sw.js version.json decepticon-logo.png www/
           cp -R fonts/. www/fonts/
           cp -R vendor/. www/vendor/
           if [ -f model-viewer.min.js ]; then cp model-viewer.min.js www/; fi
@@ -92,6 +92,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build-apk
     runs-on: ubuntu-latest
+    concurrency:
+      group: latest-apk-publication
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -99,6 +102,17 @@ jobs:
         with:
           name: adult-apk
           path: release-artifacts
+      - name: Verify build is current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          current_sha="$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$BUILD_SHA" != "$current_sha" ]; then
+            echo "::error::Refusing to publish stale Android build $BUILD_SHA; main is $current_sha"
+            exit 1
+          fi
       - name: Publish latest-apk release
         uses: softprops/action-gh-release@v2
         with:
