@@ -1,13 +1,11 @@
-const CACHE = 'soundwave-junior-v2.3.0';
+const CACHE = 'soundwave-junior-v2.3.0-adult-2';
 const SHELL = [
   './',
   './index.html',
   './adult-dashboard.html',
-  './junior-dashboard.html',
   './manifest.json',
   './version.json',
   './decepticon-logo.png',
-  './game-anything-widget.js',
   './vendor/model-viewer.min.js',
   './fonts/OpenDyslexic-Regular.woff',
   './fonts/OpenDyslexic-Bold.woff',
@@ -15,8 +13,14 @@ const SHELL = [
   './fonts/AtkinsonHyperlegible-Regular.ttf'
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
-  self.skipWaiting();
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(SHELL))
+      .then(() => self.skipWaiting())
+      .catch((error) => {
+        console.error('Unable to precache Soundwave shell:', error);
+        throw error;
+      })
+  );
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
