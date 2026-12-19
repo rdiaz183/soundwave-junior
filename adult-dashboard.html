@@ -19,7 +19,6 @@
     --violet: #a855f7;
     --emerald: #10b981;
     --amber: #f59e0b;
-    --nav-h: 64px;
     --app-h: 100dvh;
   }
 
@@ -43,7 +42,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-bottom: calc(var(--nav-h) + max(env(safe-area-inset-bottom, 8px), 8px));
+    padding-bottom: max(env(safe-area-inset-bottom, 8px), 8px);
   }
 
   header {
@@ -124,7 +123,7 @@
     min-width: 0;
   }
 
-  main, .panel.active, .studio-layout, .card, .studio-controls,
+  main, .studio-panel, .studio-layout, .card, .studio-controls,
   .studio-section.active, .viewport, .chat-card {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
@@ -140,8 +139,7 @@
     gap: 14px;
   }
 
-  .panel { display: none; width: 100%; }
-  .panel.active { display: grid; gap: 14px; }
+  .studio-panel { display: grid; width: 100%; gap: 14px; }
 
   .studio-layout {
     display: grid;
@@ -290,16 +288,6 @@
     gap: 8px;
   }
 
-  .grid2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  @media (max-width: 420px) {
-    .grid2 { grid-template-columns: minmax(0, 1fr); }
-  }
-
   input, select {
     flex: 1;
     min-width: 0;
@@ -387,43 +375,6 @@
     height: 38px;
   }
 
-  nav {
-    position: fixed;
-    bottom: var(--viewport-bottom, 0px);
-    left: 0;
-    right: 0;
-    z-index: 25;
-    display: flex;
-    justify-content: center;
-    background: rgba(7, 12, 24, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
-    padding: 0 max(env(safe-area-inset-right, 12px), 12px) max(env(safe-area-inset-bottom, 0px), 0px) max(env(safe-area-inset-left, 12px), 12px);
-  }
-
-  .nav-inner {
-    width: 100%;
-    max-width: 600px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    height: var(--nav-h);
-  }
-
-  nav button {
-    background: transparent;
-    color: var(--muted);
-    border-radius: 0;
-    font-size: 13px;
-    min-height: var(--nav-h);
-    border-top: 2px solid transparent;
-  }
-
-  nav button.active {
-    color: var(--accent);
-    border-top-color: var(--accent);
-  }
-
   @media (max-width: 480px) {
     .row { flex-wrap: wrap; }
     .row input, .row select { flex: 1 1 150px; }
@@ -442,7 +393,6 @@
   }
 
   @media (orientation: landscape) and (max-height: 540px) {
-    :root { --nav-h: 44px; }
     header {
       padding-top: max(env(safe-area-inset-top, 4px), 4px);
       padding-bottom: 4px;
@@ -475,7 +425,7 @@
 
 <main>
   <!-- UNIFIED STUDIO + CHAT PAGE -->
-  <section class="panel active" id="tab-studio">
+  <section class="studio-panel" id="tab-studio">
     <div class="studio-layout">
       <!-- Unified Studio Viewport & Controls -->
       <div class="card">
@@ -568,39 +518,7 @@
       </div>
     </div>
   </section>
-
-  <!-- MINIMAL PHONE SETUP TAB -->
-  <section class="panel" id="tab-setup">
-    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
-      <h2>Phone Setup (1-Tap)</h2>
-      <p class="sub">
-        1. Default Assistant &bull; 2. Floating Orb &bull; 3. Always-On Battery &bull; 4. Phone Controls
-      </p>
-      <div class="grid2">
-        <button type="button" onclick="openAndroidApp('voice_input')">1. Default Assistant</button>
-        <button type="button" onclick="openAndroidApp('overlay')">2. Floating Orb</button>
-        <button type="button" onclick="openAndroidApp('battery')">3. Always-On Battery</button>
-        <button type="button" onclick="openAndroidApp('accessibility')">4. Phone Controls</button>
-      </div>
-    </div>
-
-    <div class="card" style="max-width:720px;margin:0 auto;width:100%;">
-      <h2>PC Host Address</h2>
-      <p class="sub">Connects automatically on home Wi-Fi, then cellular relay, then offline mode.</p>
-      <div class="row">
-        <input id="host-input" placeholder="http://192.168.0.252:4700" aria-label="Soundwave PC host address" />
-        <button class="sec" type="button" onclick="saveHost()">Save</button>
-      </div>
-    </div>
-  </section>
 </main>
-
-<nav aria-label="Adult Mobile Navigation">
-  <div class="nav-inner">
-    <button class="active" type="button" data-tab="studio" onclick="switchTab('studio', this)">Studio &amp; Chat</button>
-    <button type="button" data-tab="setup" onclick="switchTab('setup', this)">Phone Setup</button>
-  </div>
-</nav>
 
 <script>
   const PROFILE_TYPE = "adult";
@@ -614,10 +532,6 @@
       const vv = window.visualViewport;
       const h = Math.round(vv ? vv.height : window.innerHeight);
       document.documentElement.style.setProperty("--app-h", h + "px");
-      const bottom = vv && vv.scale === 1
-        ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
-        : 0;
-      document.documentElement.style.setProperty("--viewport-bottom", bottom + "px");
     }
     apply();
     window.addEventListener("resize", apply);
@@ -669,22 +583,6 @@
     return "http://192.168.0.252:4700";
   }
 
-  function saveHost() {
-    const val = (document.getElementById("host-input").value || "").trim().replace(/\/$/, "");
-    if (!val) return;
-    if (!isLocalHostUrl(val)) {
-      appendMsg("sw", "Enter a local HTTP(S) PC host address.");
-      return;
-    }
-    try { localStorage.setItem("sw_host", val); } catch (_e) {
-      appendMsg("sw", "Could not save the PC host address.");
-      return;
-    }
-    document.getElementById("engine-label").textContent = val;
-    appendMsg("sw", "Saved PC host address: " + val);
-    loadVoices();
-  }
-
   async function swFetch(path, opts, ms) {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), ms || 8000);
@@ -696,13 +594,6 @@
   function setStep(txt) {
     const p = document.getElementById("live-step-pill");
     if (p) p.textContent = txt;
-  }
-
-  function switchTab(id, btn) {
-    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-    document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
-    document.getElementById("tab-" + id).classList.add("active");
-    if (btn) btn.classList.add("active");
   }
 
   function setStudioMode(mode, btn) {
@@ -842,7 +733,7 @@
         });
       }
     } catch (_e) {
-      st.textContent = "Voice engine offline — save the PC host address to retry.";
+      st.textContent = "Voice engine offline — try again when Soundwave is connected.";
     }
   }
 
@@ -871,17 +762,7 @@
     }
   }
 
-  function openAndroidApp(appName) {
-    if (window.SoundwaveDevice && typeof window.SoundwaveDevice.openApp === "function") {
-      window.SoundwaveDevice.openApp(appName, "");
-      appendMsg("sw", "Opened native Android setting: " + appName);
-    } else {
-      appendMsg("sw", "Native Android controls activate inside the installed Soundwave Adult APK (" + appName + ").");
-    }
-  }
-
   function quickAction(label) {
-    switchTab("studio", document.querySelector("nav button[data-tab='studio']"));
     document.getElementById("chat-in").value = label;
     sendCmd();
   }
@@ -957,7 +838,6 @@
     }
   });
 
-  document.getElementById("host-input").value = getEngineBase();
   document.getElementById("engine-label").textContent = getEngineBase().replace(/^https?:\/\//, "");
   loadVoices();
 

@@ -8,8 +8,45 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'adult-dashboard.html'), 'utf8');
 const slice = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 
+test('studio starts without setup controls and keeps quick actions usable offline', async () => {
+  assert.match(source, /<section class="studio-panel" id="tab-studio">/);
+  assert.doesNotMatch(source, /<nav\b|tab-setup|Phone Setup|PC Host Address|openAndroidApp|host-input|switchTab/);
+  assert.match(source, /padding-bottom:\s*max\(env\(safe-area-inset-bottom,\s*8px\),\s*8px\)/);
+  assert.doesNotMatch(source, /--nav-h/);
+
+  const ids = [...source.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  const elements = Object.fromEntries(ids.map((id) => [id, {
+    value: '', textContent: '', style: {}, addEventListener() {},
+  }]));
+  const requests = [];
+  const location = new URL('http://127.0.0.1:4700/adult');
+  const context = {
+    URL, location, AbortController,
+    window: { addEventListener() {}, innerHeight: 800, location },
+    screen: {},
+    localStorage: { getItem: () => null },
+    document: {
+      documentElement: { style: { setProperty() {} } },
+      getElementById: (id) => elements[id] || null,
+    },
+    fetch: async (url) => { requests.push(url); throw new Error('offline'); },
+    setTimeout: () => 1,
+    clearTimeout() {},
+    setInterval() {},
+  };
+  const script = source.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+  vm.createContext(context);
+  vm.runInContext(script, context);
+  await new Promise(setImmediate);
+  assert.equal(elements['engine-label'].textContent, '127.0.0.1:4700');
+  assert.match(elements['voice-status'].textContent, /offline.*connected/i);
+  assert.ok(requests.includes('http://127.0.0.1:4700/v1/audio/voices'));
+  vm.runInContext('sendCmd = () => { globalThis.sent = document.getElementById("chat-in").value; }; quickAction("Create a test");', context);
+  assert.equal(context.sent, 'Create a test');
+});
+
 test('only local origins and preview URLs are used', () => {
-  const functions = slice('  function isHomeHost(host) {', '  function saveHost()');
+  const functions = slice('  function isHomeHost(host) {', '  async function swFetch(');
   const render = slice('  function renderMediaInViewport(', '  function appendMsg(');
   const location = new URL('https://example.com/adult');
   const viewport = { innerHTML: '', appendChild() {} };

@@ -30,16 +30,10 @@ test('viewport height follows keyboard, rotation and visual viewport scrolling w
   viewport.height = 215.7;
   events['viewport:resize']();
   assert.equal(values['--app-h'], '216px');
-  assert.equal(values['--viewport-bottom'], '584px');
   viewport.height = 300;
   viewport.offsetTop = 100;
   events['viewport:scroll']();
   assert.equal(values['--app-h'], '300px');
-  assert.equal(values['--viewport-bottom'], '400px');
-  viewport.scale = 2;
-  events['viewport:resize']();
-  assert.equal(values['--viewport-bottom'], '0px');
-  viewport.scale = 1;
   viewport.height = 393;
   events['orientation:change']();
   assert.equal(values['--app-h'], '393px');
@@ -51,7 +45,6 @@ test('viewport height follows keyboard, rotation and visual viewport scrolling w
 test('falls back to window height when viewport or orientation APIs are unavailable', () => {
   const { events, values, window } = setupViewport(false, false);
   assert.equal(values['--app-h'], '700px');
-  assert.equal(values['--viewport-bottom'], '0px');
   window.innerHeight = 320;
   events['window:resize']();
   assert.equal(values['--app-h'], '320px');
