@@ -9,6 +9,19 @@ const match = source.match(/  \(function syncScreenFit\(\) \{[\s\S]*?\n  \}\)\(\
 assert.ok(match, 'viewport synchronizer exists');
 const syncScreenFit = match[0];
 
+test('header preserves whole labels and wraps instead of truncating on narrow screens', () => {
+  const header = source.match(/\.header-inner\s*\{([^}]*)\}/)[1];
+  const brand = source.match(/\.brand\s*\{([^}]*)\}/)[1];
+  const pills = source.match(/\.header-pills\s*\{([^}]*)\}/)[1];
+  const status = source.match(/\.pill\.status\s*\{([^}]*)\}/)[1];
+  assert.match(header, /flex-wrap:\s*wrap/);
+  assert.match(pills, /flex-wrap:\s*wrap/);
+  assert.doesNotMatch(brand + status, /text-overflow|overflow:\s*hidden/);
+  assert.match(source, /SOUNDWAVE OS/);
+  assert.match(source, /ADULT MODE/);
+  assert.doesNotMatch(source, /<nav\b|tab-setup|host-input/);
+});
+
 function setupViewport(withVisualViewport = true, withOrientation = true) {
   const events = {};
   const values = {};
